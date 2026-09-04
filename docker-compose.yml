@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./catalogador.db:/app/catalogador.db
+    environment:
+      - DATABASE_URL=sqlite:////app/catalogador.db
+      - REQUEST_DELAY=1
+      - REQUEST_TIMEOUT=30
+      - STORAGE_PATH=/app/storage
+    restart: unless-stopped

@@ -1,0 +1,5146 @@
+# PROMPT MESTRE — CATALOGADOR INTELIGENTE DE PRODUTOS
+
+## Projeto completo para Antigravity
+
+Você é um engenheiro de software sênior especializado em:
+
+* Python
+* FastAPI
+* SQLite
+* SQLAlchemy
+* React
+* TypeScript
+* Web Crawling
+* BeautifulSoup
+* Playwright
+* ETL
+* processamento de catálogos
+* normalização de dados
+* deduplicação
+* classificação automática de produtos
+* arquitetura modular
+
+Sua tarefa é desenvolver uma aplicação completa denominada:
+
+# CATALOGADOR INTELIGENTE
+
+O objetivo principal é construir uma base de dados estruturada contendo TODOS os produtos encontrados em catálogos públicos da web, começando pela fonte:
+
+https://brcatalogos.com.br/revista-natura/produtos
+
+A aplicação deve ser preparada desde o início para receber outras fontes futuramente.
+
+---
+
+# 1. REGRA MAIS IMPORTANTE
+
+NÃO comece escrevendo o código.
+
+Primeiro:
+
+1. Analise a URL fornecida.
+2. Identifique a estrutura HTML.
+3. Identifique a paginação.
+4. Identifique como os produtos são apresentados.
+5. Identifique os links individuais.
+6. Identifique os códigos.
+7. Identifique nomes.
+8. Identifique preços.
+9. Identifique promoções.
+10. Identifique imagens.
+11. Identifique categorias.
+12. Identifique informações de catálogo/ciclo.
+13. Verifique se existem dados JSON embutidos.
+14. Verifique se o conteúdo é carregado por JavaScript.
+15. Verifique se existem endpoints ou estruturas reutilizáveis.
+16. Analise o mecanismo de paginação.
+17. Determine a melhor estratégia de coleta.
+
+Somente depois dessa análise comece a implementação.
+
+NÃO invente seletores CSS.
+
+NÃO suponha nomes de classes HTML.
+
+NÃO suponha URLs de paginação.
+
+Os seletores e URLs devem ser descobertos a partir da estrutura real da fonte.
+
+---
+
+# 2. OBJETIVO DA PRIMEIRA VERSÃO
+
+A primeira versão deve conseguir:
+
+* descobrir automaticamente todas as páginas;
+* percorrer todas as páginas;
+* identificar todos os produtos;
+* coletar código;
+* coletar nome;
+* coletar descrição;
+* coletar preço;
+* coletar preço promocional;
+* coletar imagem;
+* coletar URL;
+* identificar categoria;
+* identificar subcategoria;
+* identificar marca;
+* identificar linha;
+* identificar kit;
+* identificar combo;
+* identificar refil;
+* identificar presente;
+* identificar promoção;
+* identificar catálogo;
+* identificar ciclo;
+* identificar página do catálogo;
+* salvar tudo no SQLite;
+* evitar duplicidades;
+* registrar erros;
+* permitir repetir a coleta;
+* permitir atualizar produtos existentes.
+
+---
+
+# 3. ARQUITETURA
+
+Utilize arquitetura modular.
+
+Estrutura:
+
+catalogador/
+│
+├── backend/
+│   ├── main.py
+│   │
+│   ├── api/
+│   │   ├── products.py
+│   │   ├── categories.py
+│   │   ├── brands.py
+│   │   ├── catalogs.py
+│   │   ├── crawler.py
+│   │   ├── statistics.py
+│   │   └── exports.py
+│   │
+│   ├── models/
+│   │   ├── product.py
+│   │   ├── category.py
+│   │   ├── brand.py
+│   │   ├── catalog.py
+│   │   ├── price.py
+│   │   ├── image.py
+│   │   ├── classification.py
+│   │   └── crawler.py
+│   │
+│   ├── schemas/
+│   │
+│   ├── services/
+│   │   ├── product_service.py
+│   │   ├── classification_service.py
+│   │   ├── deduplication_service.py
+│   │   └── export_service.py
+│   │
+│   └── database/
+│       ├── database.py
+│       └── migrations/
+│
+├── crawler/
+│   ├── base.py
+│   ├── manager.py
+│   ├── downloader.py
+│   ├── parser.py
+│   ├── normalizer.py
+│   ├── deduplicator.py
+│   ├── image_downloader.py
+│   │
+│   └── sources/
+│       └── brcatalogos/
+│           └── natura.py
+│
+├── frontend/
+│   └── React + TypeScript
+│
+├── storage/
+│   └── products/
+│
+├── tests/
+│
+├── scripts/
+│
+├── data/
+│
+├── logs/
+│
+├── .env.example
+├── requirements.txt
+├── package.json
+└── README.md
+
+---
+
+# 4. STACK
+
+Backend:
+
+Python 3.12+
+
+FastAPI
+
+SQLAlchemy 2.x
+
+Pydantic
+
+SQLite
+
+Alembic
+
+HTTPX
+
+BeautifulSoup4
+
+lxml
+
+Playwright somente quando necessário
+
+Pillow
+
+pandas
+
+openpyxl
+
+Frontend:
+
+React
+
+TypeScript
+
+Vite
+
+Tailwind CSS
+
+TanStack Query
+
+Lucide Icons
+
+---
+
+# 5. BANCO DE DADOS
+
+Utilizar SQLite inicialmente.
+
+Criar arquitetura compatível com PostgreSQL.
+
+Banco:
+
+catalogador.db
+
+Utilizar SQLAlchemy ORM.
+
+---
+
+# 6. TABELA PRODUCTS
+
+Criar:
+
+products
+
+Campos:
+
+id INTEGER PRIMARY KEY
+
+product_code TEXT
+
+name_original TEXT NOT NULL
+
+name_normalized TEXT
+
+description TEXT
+
+brand_id INTEGER
+
+line_id INTEGER
+
+category_id INTEGER
+
+subcategory_id INTEGER
+
+product_type_id INTEGER
+
+volume TEXT
+
+unit TEXT
+
+target_audience TEXT
+
+gender TEXT
+
+is_kit BOOLEAN DEFAULT FALSE
+
+is_combo BOOLEAN DEFAULT FALSE
+
+is_gift BOOLEAN DEFAULT FALSE
+
+is_refill BOOLEAN DEFAULT FALSE
+
+is_promotion BOOLEAN DEFAULT FALSE
+
+is_launch BOOLEAN DEFAULT FALSE
+
+main_image_id INTEGER
+
+source_id INTEGER
+
+source_url TEXT
+
+first_seen_at DATETIME
+
+last_seen_at DATETIME
+
+created_at DATETIME
+
+updated_at DATETIME
+
+content_hash TEXT
+
+metadata JSON
+
+status TEXT DEFAULT 'active'
+
+Criar índices para:
+
+product_code
+
+name_normalized
+
+brand_id
+
+category_id
+
+subcategory_id
+
+product_type_id
+
+source_id
+
+status
+
+---
+
+# 7. TABELA BRANDS
+
+brands
+
+id
+
+name
+
+normalized_name
+
+created_at
+
+updated_at
+
+---
+
+# 8. TABELA LINES
+
+lines
+
+id
+
+brand_id
+
+name
+
+normalized_name
+
+created_at
+
+updated_at
+
+---
+
+# 9. TABELA CATEGORIES
+
+categories
+
+id
+
+name
+
+slug
+
+parent_id
+
+created_at
+
+updated_at
+
+Permitir categorias hierárquicas.
+
+Exemplo:
+
+Perfumaria
+
+```
+Masculino
+
+Feminino
+```
+
+Corpo e Banho
+
+```
+Hidratantes
+
+Sabonetes
+```
+
+Cabelos
+
+```
+Shampoo
+
+Condicionador
+```
+
+---
+
+# 10. TABELA PRODUCT_TYPES
+
+product_types
+
+id
+
+name
+
+slug
+
+description
+
+Exemplos:
+
+produto
+
+kit
+
+combo
+
+presente
+
+refil
+
+promocao
+
+lancamento
+
+acessorio
+
+---
+
+# 11. TABELA IMAGES
+
+product_images
+
+id
+
+product_id
+
+image_url_original
+
+local_path
+
+filename
+
+mime_type
+
+width
+
+height
+
+file_size
+
+sha256
+
+is_main
+
+download_status
+
+created_at
+
+updated_at
+
+---
+
+# 12. TABELA SOURCES
+
+sources
+
+id
+
+name
+
+base_url
+
+products_url
+
+source_type
+
+active
+
+configuration JSON
+
+created_at
+
+updated_at
+
+Primeira fonte:
+
+name = BR Catálogos - Natura
+
+base_url = https://brcatalogos.com.br
+
+products_url = https://brcatalogos.com.br/revista-natura/produtos
+
+---
+
+# 13. TABELA CATALOGS
+
+catalogs
+
+id
+
+source_id
+
+brand_id
+
+name
+
+cycle
+
+year
+
+catalog_number
+
+url
+
+publication_date
+
+created_at
+
+updated_at
+
+Exemplos:
+
+Natura Ciclo 11/2026
+
+Natura Ciclo 12/2026
+
+Natura Ciclo 13/2026
+
+Natura Ciclo 14/2026
+
+---
+
+# 14. TABELA CATALOG_PRODUCTS
+
+Criar tabela de relacionamento:
+
+catalog_products
+
+id
+
+catalog_id
+
+product_id
+
+catalog_page
+
+position
+
+price
+
+promotional_price
+
+discount_percentage
+
+offer_text
+
+is_featured
+
+source_url
+
+created_at
+
+updated_at
+
+IMPORTANTE:
+
+Um produto pode aparecer em vários catálogos.
+
+Um catálogo contém vários produtos.
+
+Portanto:
+
+PRODUCTS N:N CATALOGS
+
+através de:
+
+catalog_products
+
+---
+
+# 15. TABELA PRICES
+
+prices
+
+id
+
+product_id
+
+catalog_id
+
+price
+
+promotional_price
+
+discount_percentage
+
+currency
+
+valid_from
+
+valid_until
+
+source_url
+
+created_at
+
+---
+
+# 16. HISTÓRICO DE PREÇOS
+
+Nunca apagar preços antigos.
+
+Exemplo:
+
+Produto 12345
+
+Ciclo 10:
+199,90
+
+Ciclo 11:
+189,90
+
+Ciclo 12:
+209,90
+
+Ciclo 13:
+199,90
+
+O sistema deve preservar todos.
+
+---
+
+# 17. TABELA CLASSIFICATION_RULES
+
+classification_rules
+
+id
+
+name
+
+field
+
+operator
+
+value
+
+result_type
+
+result_value
+
+priority
+
+active
+
+created_at
+
+updated_at
+
+Exemplo:
+
+name = Detectar Refil
+
+field = name
+
+operator = contains
+
+value = refil
+
+result_type = product_type
+
+result_value = refil
+
+priority = 100
+
+---
+
+# 18. TABELA CRAWL_SESSIONS
+
+crawl_sessions
+
+id
+
+source_id
+
+started_at
+
+finished_at
+
+status
+
+total_pages
+
+pages_processed
+
+products_found
+
+products_new
+
+products_updated
+
+products_duplicated
+
+images_found
+
+images_downloaded
+
+errors
+
+duration_seconds
+
+---
+
+# 19. TABELA CRAWL_PAGES
+
+crawl_pages
+
+id
+
+session_id
+
+url
+
+page_number
+
+status
+
+http_status
+
+products_found
+
+started_at
+
+finished_at
+
+error_message
+
+content_hash
+
+---
+
+# 20. TABELA CRAWL_ERRORS
+
+crawl_errors
+
+id
+
+session_id
+
+page_id
+
+url
+
+error_type
+
+message
+
+stack_trace
+
+retry_count
+
+resolved
+
+created_at
+
+---
+
+# 21. RELACIONAMENTOS
+
+Criar:
+
+Brand
+→ Lines
+
+Category
+→ Subcategories
+
+Product
+→ Brand
+
+Product
+→ Line
+
+Product
+→ Category
+
+Product
+→ Subcategory
+
+Product
+→ ProductType
+
+Product
+→ Images
+
+Product
+→ Prices
+
+Product
+→ CatalogProducts
+
+Catalog
+→ CatalogProducts
+
+Source
+→ Catalogs
+
+Source
+→ Products
+
+CrawlSession
+→ CrawlPages
+
+CrawlSession
+→ CrawlErrors
+
+---
+
+# 22. IDENTIFICAÇÃO ÚNICA
+
+O principal identificador deverá ser:
+
+product_code
+
+quando disponível.
+
+Mas não depender exclusivamente dele.
+
+Criar algoritmo:
+
+1. código;
+2. URL;
+3. nome normalizado;
+4. volume;
+5. marca;
+6. similaridade;
+7. imagem/hash.
+
+Se o código for igual:
+
+considerar o mesmo produto, salvo evidência contrária.
+
+---
+
+# 23. NORMALIZAÇÃO
+
+Criar:
+
+normalizer.py
+
+Normalizar:
+
+* espaços;
+* acentos para comparação;
+* maiúsculas/minúsculas;
+* caracteres especiais;
+* unidades;
+* volumes;
+* nomes;
+* códigos.
+
+NÃO modificar o campo:
+
+name_original
+
+Criar:
+
+name_normalized
+
+---
+
+# 24. CLASSIFICAÇÃO AUTOMÁTICA
+
+Implementar primeiro classificação baseada em regras.
+
+Exemplos:
+
+Se nome contém:
+
+"kit"
+
+is_kit = true
+
+Se contém:
+
+"combo"
+
+is_combo = true
+
+Se contém:
+
+"refil"
+
+is_refill = true
+
+Se contém:
+
+"presente"
+
+is_gift = true
+
+Se contém:
+
+"promoção"
+
+is_promotion = true
+
+Criar sistema de prioridade.
+
+Uma regra mais específica deve prevalecer sobre uma regra genérica.
+
+---
+
+# 25. CLASSIFICAÇÃO POR CATEGORIA
+
+Criar regras configuráveis.
+
+Exemplos:
+
+"shampoo"
+→ Cabelos / Shampoo
+
+"condicionador"
+→ Cabelos / Condicionador
+
+"hidratante"
+→ Corpo e Banho / Hidratante
+
+"desodorante"
+→ Corpo e Banho / Desodorante
+
+"perfume"
+→ Perfumaria
+
+"deo parfum"
+→ Perfumaria
+
+"batom"
+→ Maquiagem / Lábios
+
+"base"
+→ Maquiagem / Pele
+
+---
+
+# 26. CLASSIFICAÇÃO POR LINHA
+
+Detectar automaticamente nomes conhecidos encontrados nos produtos.
+
+Não criar uma lista limitada artificialmente.
+
+Durante a coleta:
+
+1. identificar padrões recorrentes;
+2. sugerir novas marcas/linhas;
+3. armazenar os valores encontrados;
+4. permitir aprovação pelo administrador.
+
+---
+
+# 27. SISTEMA DE CONFIANÇA
+
+Cada classificação deverá possuir:
+
+classification_confidence
+
+0 a 1
+
+Exemplo:
+
+1.0 = regra explícita
+
+0.9 = classificação muito clara
+
+0.7 = provável
+
+0.5 = incerta
+
+< 0.5 = revisão manual
+
+Criar:
+
+classification_status
+
+automatic
+
+review
+
+approved
+
+rejected
+
+---
+
+# 28. CRAWLER
+
+Criar interface:
+
+BaseCrawler
+
+Métodos:
+
+discover_pages()
+
+fetch_page()
+
+parse_products()
+
+parse_product()
+
+extract_product_code()
+
+extract_name()
+
+extract_description()
+
+extract_price()
+
+extract_image()
+
+extract_category()
+
+extract_catalog()
+
+extract_page_number()
+
+normalize_product()
+
+save_product()
+
+download_images()
+
+---
+
+# 29. CRAWLER NATURA
+
+Criar:
+
+crawler/sources/brcatalogos/natura.py
+
+Implementar o adaptador específico para:
+
+https://brcatalogos.com.br/revista-natura/produtos
+
+O crawler deverá descobrir dinamicamente a quantidade de páginas.
+
+NÃO assumir:
+
+73 páginas.
+
+Se amanhã existirem 80:
+
+deverá encontrar 80.
+
+Se existirem 60:
+
+deverá encontrar 60.
+
+---
+
+# 30. PAGINAÇÃO
+
+Criar:
+
+discover_pages()
+
+O método deverá:
+
+1. abrir a página inicial;
+2. identificar links de paginação;
+3. identificar página máxima;
+4. montar URLs;
+5. validar as URLs;
+6. registrar todas as páginas.
+
+Evitar gerar URLs por simples suposição quando houver links reais disponíveis.
+
+---
+
+# 31. MODO DE TESTE
+
+Criar:
+
+crawl --pages 5
+
+ou equivalente via API.
+
+Também:
+
+crawl --products 50
+
+O modo teste deve coletar somente uma pequena quantidade de dados.
+
+---
+
+# 32. COLETA COMPLETA
+
+Criar:
+
+crawl --all
+
+ou botão:
+
+"COLETA COMPLETA"
+
+A coleta deve:
+
+* percorrer todas as páginas;
+* salvar progresso;
+* permitir retomada;
+* registrar erros;
+* continuar após falhas.
+
+---
+
+# 33. RETOMADA
+
+Se a coleta parar:
+
+não começar do zero.
+
+Consultar:
+
+crawl_pages
+
+e identificar:
+
+completed
+
+pending
+
+failed
+
+Depois continuar somente as páginas pendentes/falhas.
+
+---
+
+# 34. RATE LIMITING
+
+Implementar:
+
+delay configurável.
+
+Exemplo:
+
+REQUEST_DELAY=1.0
+
+Adicionar:
+
+retry
+
+exponential backoff
+
+timeout
+
+User-Agent configurável.
+
+Respeitar robots.txt e termos aplicáveis da fonte.
+
+Não tentar contornar CAPTCHA, autenticação ou mecanismos de proteção.
+
+---
+
+# 35. CACHE
+
+Criar cache de páginas.
+
+Se a página já foi processada e seu conteúdo não mudou:
+
+não processar novamente sem necessidade.
+
+Usar:
+
+content_hash
+
+---
+
+# 36. IMAGENS
+
+Baixar imagens publicamente disponíveis.
+
+Nome:
+
+{product_code}.jpg
+
+Se houver conflito:
+
+{product_code}_01.jpg
+
+Calcular:
+
+SHA256
+
+Não baixar novamente se o hash/URL já existir.
+
+Guardar:
+
+URL original
+
+e
+
+caminho local.
+
+---
+
+# 37. API FASTAPI
+
+Criar:
+
+GET /api/products
+
+Parâmetros:
+
+search
+
+code
+
+category
+
+subcategory
+
+brand
+
+line
+
+product_type
+
+kit
+
+combo
+
+gift
+
+refill
+
+promotion
+
+catalog
+
+cycle
+
+min_price
+
+max_price
+
+page
+
+limit
+
+sort
+
+order
+
+---
+
+# 38. API DO PRODUTO
+
+GET /api/products/{id}
+
+Retornar:
+
+produto
+
+imagem
+
+categoria
+
+marca
+
+linha
+
+tipo
+
+preço atual
+
+histórico
+
+catálogos
+
+ciclos
+
+páginas
+
+relacionamentos
+
+---
+
+# 39. API DE BUSCA
+
+GET /api/search?q=
+
+Pesquisar em:
+
+nome
+
+código
+
+marca
+
+linha
+
+descrição
+
+categoria
+
+---
+
+# 40. API DE CATEGORIAS
+
+GET /api/categories
+
+GET /api/categories/{id}/products
+
+---
+
+# 41. API DE CATÁLOGOS
+
+GET /api/catalogs
+
+GET /api/catalogs/{id}
+
+GET /api/catalogs/{id}/products
+
+---
+
+# 42. API DE CRAWLER
+
+POST /api/crawler/start
+
+POST /api/crawler/test
+
+POST /api/crawler/resume
+
+POST /api/crawler/stop
+
+GET /api/crawler/status
+
+GET /api/crawler/sessions
+
+GET /api/crawler/errors
+
+---
+
+# 43. API DE EXPORTAÇÃO
+
+GET /api/export/products.csv
+
+GET /api/export/products.xlsx
+
+GET /api/export/products.json
+
+Os filtros utilizados na interface deverão ser aplicados à exportação.
+
+---
+
+# 44. DASHBOARD
+
+Criar dashboard moderno.
+
+Mostrar:
+
+TOTAL DE PRODUTOS
+
+NOVOS PRODUTOS
+
+PRODUTOS ATUALIZADOS
+
+KITS
+
+COMBOS
+
+REFIS
+
+PRESENTES
+
+PROMOÇÕES
+
+CATEGORIAS
+
+MARCAS
+
+LINHAS
+
+CATÁLOGOS
+
+ÚLTIMA COLETA
+
+---
+
+# 45. TELA DE PRODUTOS
+
+Criar tabela:
+
+Imagem
+
+Código
+
+Produto
+
+Marca
+
+Linha
+
+Categoria
+
+Tipo
+
+Preço
+
+Promoção
+
+Ciclo
+
+Página
+
+Atualizado
+
+Permitir:
+
+ordenar
+
+filtrar
+
+pesquisar
+
+selecionar
+
+exportar.
+
+---
+
+# 46. GRID
+
+Criar visualização em cards:
+
+Imagem
+
+Nome
+
+Código
+
+Categoria
+
+Linha
+
+Preço
+
+Preço promocional
+
+Tipo
+
+---
+
+# 47. DETALHE DO PRODUTO
+
+Ao clicar:
+
+Imagem grande
+
+Nome
+
+Código
+
+Descrição
+
+Marca
+
+Linha
+
+Categoria
+
+Subcategoria
+
+Tipo
+
+Preço atual
+
+Histórico de preços
+
+Catálogos
+
+Ciclos
+
+Páginas
+
+Imagens
+
+URL original
+
+Data da primeira ocorrência
+
+Data da última ocorrência
+
+Produtos relacionados
+
+---
+
+# 48. TELA DE CATEGORIAS
+
+Mostrar árvore:
+
+Perfumaria
+├── Masculino
+├── Feminino
+
+Cabelos
+├── Shampoo
+├── Condicionador
+├── Máscaras
+
+Corpo
+├── Hidratantes
+├── Sabonetes
+├── Desodorantes
+
+Maquiagem
+├── Olhos
+├── Lábios
+├── Pele
+
+Permitir reorganização administrativa.
+
+---
+
+# 49. TELA DE CLASSIFICAÇÃO
+
+Mostrar produtos com:
+
+"Classificação pendente"
+
+Permitir ao usuário corrigir:
+
+Categoria
+
+Subcategoria
+
+Marca
+
+Linha
+
+Tipo
+
+Kit
+
+Combo
+
+Refil
+
+Presente
+
+Promoção
+
+Salvar como regra quando apropriado.
+
+---
+
+# 50. TELA DE CRAWLER
+
+Mostrar em tempo real:
+
+Status
+
+Páginas encontradas
+
+Páginas processadas
+
+Produtos encontrados
+
+Produtos novos
+
+Produtos atualizados
+
+Duplicados
+
+Imagens encontradas
+
+Imagens baixadas
+
+Erros
+
+Percentual concluído
+
+Tempo decorrido
+
+Estimativa restante
+
+Criar botão:
+
+INICIAR TESTE
+
+INICIAR COLETA COMPLETA
+
+PAUSAR
+
+CONTINUAR
+
+CANCELAR
+
+REPROCESSAR ERROS
+
+---
+
+# 51. TELA DE ERROS
+
+Tabela:
+
+Data
+
+Página
+
+URL
+
+Erro
+
+Tentativas
+
+Status
+
+Ação
+
+Permitir:
+
+Reprocessar
+
+Ignorar
+
+Marcar como resolvido
+
+---
+
+# 52. TELA DE CONFIGURAÇÕES
+
+Configurar:
+
+URL da fonte
+
+Delay
+
+Timeout
+
+Número de tentativas
+
+Diretório das imagens
+
+Quantidade de páginas no teste
+
+Modo de download das imagens
+
+Classificação automática
+
+---
+
+# 53. OUTRAS FONTES
+
+Criar arquitetura:
+
+SourceAdapter
+
+Exemplo:
+
+class SourceAdapter:
+
+```
+discover_pages()
+
+extract_products()
+
+extract_product()
+
+normalize()
+
+validate()
+```
+
+Não colocar código específico da Natura no núcleo do sistema.
+
+---
+
+# 54. NOVA FONTE
+
+Para adicionar outra fonte, deverá ser possível criar:
+
+crawler/sources/nova_fonte.py
+
+sem modificar:
+
+database
+
+frontend
+
+API
+
+classificador
+
+exportador
+
+---
+
+# 55. VALIDAÇÃO DOS DADOS
+
+Criar validações:
+
+Código não pode ser vazio quando existir na fonte.
+
+Nome não pode ser vazio.
+
+Preço deve ser numérico quando encontrado.
+
+URL deve ser válida.
+
+Imagem deve ser validada.
+
+Não aceitar produtos completamente vazios.
+
+---
+
+# 56. DETECÇÃO DE PRODUTO INCOMPLETO
+
+Criar indicador:
+
+data_quality_score
+
+0 a 100.
+
+Exemplo:
+
+Código = 20 pontos
+
+Nome = 20
+
+Imagem = 15
+
+Preço = 15
+
+Categoria = 10
+
+Marca = 5
+
+Linha = 5
+
+Descrição = 5
+
+Catálogo = 5
+
+Página = 5
+
+Mostrar produtos com qualidade inferior a 70 para revisão.
+
+---
+
+# 57. DETECÇÃO DE ALTERAÇÕES
+
+Quando um produto existente for encontrado novamente:
+
+comparar:
+
+nome
+
+descrição
+
+imagem
+
+preço
+
+categoria
+
+linha
+
+tipo
+
+Se houver alteração:
+
+registrar histórico.
+
+Nunca destruir informação histórica.
+
+---
+
+# 58. ESTATÍSTICAS
+
+Criar endpoints e dashboard para:
+
+Produtos por categoria
+
+Produtos por marca
+
+Produtos por linha
+
+Produtos por ciclo
+
+Produtos por catálogo
+
+Produtos em promoção
+
+Produtos por faixa de preço
+
+Quantidade de kits
+
+Quantidade de combos
+
+Quantidade de refis
+
+Produtos novos
+
+Produtos desaparecidos
+
+---
+
+# 59. HISTÓRICO DE APARIÇÃO
+
+Para cada produto mostrar:
+
+Primeiro ciclo encontrado
+
+Último ciclo encontrado
+
+Número de ciclos
+
+Número de aparições
+
+Páginas onde apareceu
+
+Preço mínimo
+
+Preço máximo
+
+Preço médio
+
+Maior desconto
+
+---
+
+# 60. PRODUTOS RELACIONADOS
+
+Criar algoritmo inicialmente baseado em:
+
+marca
+
+linha
+
+categoria
+
+nome
+
+código relacionado
+
+similaridade textual
+
+tipo
+
+Depois preparar arquitetura para IA.
+
+---
+
+# 61. IA OPCIONAL
+
+Não tornar a aplicação dependente de uma API de IA.
+
+Criar interface:
+
+ClassificationProvider
+
+Implementações futuras:
+
+RuleClassifier
+
+LocalAIClassifier
+
+OpenAIClassifier
+
+GeminiClassifier
+
+A aplicação deve funcionar completamente sem IA.
+
+---
+
+# 62. IMPORTAÇÃO DE PDF
+
+Preparar arquitetura para futura funcionalidade:
+
+PDF
+
+→ OCR
+
+→ extração
+
+→ identificação de produtos
+
+→ imagens
+
+→ preços
+
+→ código
+
+→ página
+
+→ catálogo
+
+→ banco.
+
+---
+
+# 63. IMPORTAÇÃO DE PLANILHA
+
+Criar futuramente:
+
+CSV
+
+XLSX
+
+JSON
+
+→ validação
+
+→ normalização
+
+→ deduplicação
+
+→ banco.
+
+---
+
+# 64. EXPORTAÇÃO AVANÇADA
+
+Permitir escolher campos:
+
+Código
+
+Nome
+
+Imagem
+
+Categoria
+
+Marca
+
+Linha
+
+Preço
+
+Preço promocional
+
+Kit
+
+Combo
+
+Refil
+
+Presente
+
+Ciclo
+
+Catálogo
+
+Página
+
+URL
+
+Descrição
+
+---
+
+# 65. BACKUP
+
+Criar:
+
+/api/database/backup
+
+Gerar:
+
+catalogador_backup_YYYYMMDD_HHMMSS.db
+
+Futuramente permitir restauração.
+
+---
+
+# 66. LOGGING
+
+Utilizar logging estruturado.
+
+Arquivos:
+
+logs/app.log
+
+logs/crawler.log
+
+logs/errors.log
+
+---
+
+# 67. TESTES
+
+Criar testes unitários para:
+
+normalização
+
+deduplicação
+
+classificação
+
+validação
+
+extração
+
+preços
+
+imagens
+
+paginação
+
+histórico
+
+API
+
+Criar testes de integração.
+
+---
+
+# 68. TESTE DO CRAWLER
+
+Antes da coleta completa:
+
+salvar HTML de algumas páginas localmente.
+
+Executar os testes contra esses arquivos.
+
+Isso permitirá detectar alterações futuras no site sem fazer requisições externas.
+
+---
+
+# 69. CRITÉRIO DE COMPLETUDE
+
+NÃO informar:
+
+"Coleta concluída"
+
+simplesmente porque todas as URLs foram visitadas.
+
+Criar indicador:
+
+collection_quality
+
+Considerar:
+
+páginas processadas
+
+produtos encontrados
+
+produtos armazenados
+
+produtos duplicados
+
+produtos incompletos
+
+imagens
+
+erros
+
+páginas vazias inesperadas.
+
+Mostrar:
+
+COLETA:
+
+[████████████████████] 100%
+
+PÁGINAS:
+73 / 73
+
+PRODUTOS:
+1.746 encontrados
+
+NOVOS:
+xxx
+
+ATUALIZADOS:
+xxx
+
+DUPLICADOS:
+xxx
+
+ERROS:
+xxx
+
+IMAGENS:
+xxx / xxx
+
+QUALIDADE:
+xx%
+
+---
+
+# 70. DETECÇÃO DE ANOMALIAS
+
+Criar alertas quando:
+
+uma página retorna zero produtos inesperadamente;
+
+uma página retorna quantidade muito diferente das demais;
+
+todos os preços desaparecem;
+
+todas as imagens desaparecem;
+
+o código dos produtos desaparece;
+
+a estrutura HTML muda;
+
+a quantidade total de produtos cai drasticamente.
+
+Exemplo:
+
+ALERTA:
+
+"Página 35 retornou 0 produtos. A coleta foi interrompida para essa página."
+
+---
+
+# 71. SEGURANÇA
+
+Não armazenar credenciais.
+
+Não solicitar login para fontes públicas.
+
+Utilizar:
+
+variáveis de ambiente
+
+.env
+
+validar entradas
+
+proteger endpoints administrativos.
+
+---
+
+# 72. PERFORMANCE
+
+Não carregar milhares de produtos simultaneamente no frontend.
+
+Utilizar:
+
+paginação server-side
+
+lazy loading
+
+filtros no backend
+
+índices SQLite
+
+cache quando apropriado.
+
+---
+
+# 73. INTERFACE
+
+Interface em português brasileiro.
+
+Formato monetário:
+
+R$ 0,00
+
+Datas:
+
+DD/MM/YYYY HH:mm
+
+Layout responsivo.
+
+Desktop como prioridade.
+
+---
+
+# 74. MENU
+
+Criar:
+
+Dashboard
+
+Produtos
+
+Categorias
+
+Marcas
+
+Linhas
+
+Catálogos
+
+Ciclos
+
+Ofertas
+
+Classificação
+
+Crawler
+
+Histórico
+
+Estatísticas
+
+Exportação
+
+Configurações
+
+---
+
+# 75. FLUXO PRINCIPAL
+
+Ao instalar:
+
+1. Criar banco.
+2. Criar tabelas.
+3. Registrar fonte BR Catálogos.
+4. Abrir Dashboard.
+5. Usuário seleciona:
+
+"Testar coleta"
+
+6. Sistema coleta 5 páginas.
+7. Mostra resultados.
+8. Usuário verifica.
+9. Usuário seleciona:
+
+"Coleta completa"
+
+10. Sistema percorre todas as páginas.
+11. Salva produtos.
+12. Baixa imagens.
+13. Classifica.
+14. Remove duplicidades.
+15. Cria relacionamentos.
+16. Gera estatísticas.
+17. Exibe relatório final.
+
+---
+
+# 76. PRIMEIRA EXECUÇÃO
+
+Criar comando:
+
+python -m crawler.test
+
+Deve:
+
+* acessar a fonte;
+* descobrir páginas;
+* processar 5 páginas;
+* mostrar produtos encontrados;
+* mostrar campos extraídos;
+* salvar no banco.
+
+Depois:
+
+python -m crawler.run
+
+para coleta completa.
+
+---
+
+# 77. MODO DEBUG
+
+Criar:
+
+DEBUG=true
+
+Quando ativado:
+
+mostrar:
+
+URL
+
+HTTP status
+
+tempo
+
+seletor utilizado
+
+elementos encontrados
+
+produto extraído
+
+erros de parsing
+
+---
+
+# 78. RELATÓRIO FINAL DA COLETA
+
+Ao finalizar apresentar:
+
+========================================
+RELATÓRIO DA COLETA
+===================
+
+Fonte:
+BR Catálogos - Natura
+
+Páginas encontradas:
+73
+
+Páginas processadas:
+73
+
+Produtos encontrados:
+XXXX
+
+Produtos novos:
+XXXX
+
+Produtos atualizados:
+XXXX
+
+Duplicados:
+XXXX
+
+Produtos incompletos:
+XXXX
+
+Imagens encontradas:
+XXXX
+
+Imagens baixadas:
+XXXX
+
+Erros:
+XXXX
+
+Tempo:
+XX min
+
+Qualidade:
+XX%
+
+========================================
+
+---
+
+# 79. DOCUMENTAÇÃO
+
+Criar README.md contendo:
+
+Instalação
+
+Configuração
+
+Banco
+
+Backend
+
+Frontend
+
+Crawler
+
+Teste
+
+Coleta completa
+
+Exportação
+
+Backup
+
+Nova fonte
+
+Troubleshooting
+
+---
+
+# 80. DOCKER
+
+Preparar:
+
+Dockerfile
+
+docker-compose.yml
+
+Mesmo que a primeira execução seja local.
+
+---
+
+# 81. VARIÁVEIS DE AMBIENTE
+
+Criar:
+
+.env.example
+
+Com:
+
+DATABASE_URL=sqlite:///./catalogador.db
+
+REQUEST_DELAY=1
+
+REQUEST_TIMEOUT=30
+
+MAX_RETRIES=3
+
+DOWNLOAD_IMAGES=true
+
+AUTO_CLASSIFICATION=true
+
+DEBUG=false
+
+STORAGE_PATH=./storage
+
+---
+
+# 82. PRINCÍPIO DE NÃO DESTRUIÇÃO
+
+Nunca apagar automaticamente:
+
+produtos existentes
+
+histórico
+
+preços
+
+imagens
+
+catálogos
+
+registros antigos
+
+quando uma nova coleta retornar dados incompletos.
+
+Se uma nova coleta tiver menos produtos que a anterior, registrar a diferença e alertar o administrador.
+
+---
+
+# 83. FUTURA EXPANSÃO
+
+A arquitetura deverá permitir:
+
+Natura
+
+O Boticário
+
+Eudora
+
+Avon
+
+outras marcas
+
+outros catálogos
+
+PDF
+
+planilhas
+
+APIs
+
+sem reescrever o núcleo.
+
+---
+
+# 84. ENTREGA DO PROJETO
+
+Não entregar somente arquivos isolados.
+
+Entregar projeto executável.
+
+Ao finalizar cada fase:
+
+1. executar testes;
+2. corrigir erros;
+3. executar novamente;
+4. verificar banco;
+5. verificar API;
+6. verificar interface;
+7. verificar crawler.
+
+Não avançar para uma nova fase se a anterior estiver quebrada.
+
+---
+
+# 85. ORDEM OBRIGATÓRIA DE DESENVOLVIMENTO
+
+FASE 0
+Análise real do site.
+
+FASE 1
+Estrutura do projeto.
+
+FASE 2
+Banco SQLite + SQLAlchemy.
+
+FASE 3
+Crawler em modo teste.
+
+FASE 4
+Validação dos dados coletados.
+
+FASE 5
+Crawler completo.
+
+FASE 6
+Download das imagens.
+
+FASE 7
+Normalização e deduplicação.
+
+FASE 8
+Classificação automática.
+
+FASE 9
+API FastAPI.
+
+FASE 10
+Frontend React.
+
+FASE 11
+Dashboard.
+
+FASE 12
+Filtros e pesquisa.
+
+FASE 13
+Histórico.
+
+FASE 14
+Exportação.
+
+FASE 15
+Testes.
+
+FASE 16
+Documentação.
+
+FASE 17
+Preparação para novas fontes.
+
+---
+
+# 86. INSTRUÇÃO FINAL AO ANTIGRAVITY
+
+Você deve trabalhar como um engenheiro responsável pelo projeto inteiro.
+
+Não gerar código especulativo.
+
+Não inventar estrutura da fonte.
+
+Não mascarar erros.
+
+Não considerar uma coleta bem-sucedida se os dados estiverem incompletos.
+
+Sempre validar o resultado.
+
+Quando encontrar uma dificuldade técnica:
+
+1. identificar o problema;
+2. explicar a causa;
+3. apresentar a solução;
+4. implementar;
+5. testar.
+
+Antes de iniciar a implementação, produza:
+
+## RELATÓRIO DE ANÁLISE DA FONTE
+
+Inclua:
+
+* estrutura da URL;
+* mecanismo de paginação;
+* quantidade de páginas encontrada;
+* estrutura de cada produto;
+* campos disponíveis;
+* URLs individuais;
+* imagens;
+* preços;
+* códigos;
+* categorias;
+* catálogo/ciclo;
+* estratégia de coleta;
+* riscos;
+* limitações;
+* seletores identificados;
+* necessidade ou não de Playwright;
+* estimativa de quantidade de requisições.
+
+Depois desse relatório, implemente a FASE 1.
+
+Não pule diretamente para a FASE 10.
+
+O objetivo final não é apenas criar uma interface bonita.
+
+O objetivo principal é construir uma BASE DE DADOS CONFIÁVEL, COMPLETA, NORMALIZADA, PESQUISÁVEL E HISTÓRICA DOS PRODUTOS.
+
+A interface é apenas a camada de apresentação dessa base.
+
+Prioridade:
+
+1. integridade dos dados;
+2. cobertura da coleta;
+3. deduplicação;
+4. preservação histórica;
+5. classificação;
+6. desempenho;
+7. interface.
+
+++++++++++++++++++++++++++++++++++++NOVO PROMPT====
+
+# PROMPT MESTRE V2.1 — CATALOGADOR INTELIGENTE DE PRODUTOS
+
+## Especificação completa para desenvolvimento no Antigravity
+
+---
+
+# 1. PAPEL DO AGENTE
+
+Atue como um engenheiro de software sênior especializado em:
+
+* Python
+* FastAPI
+* SQLite
+* SQLAlchemy
+* React
+* TypeScript
+* Web Crawling
+* BeautifulSoup
+* Playwright
+* ETL
+* normalização de dados
+* deduplicação
+* classificação automática
+* processamento de catálogos
+* bancos de dados
+* APIs REST
+* aplicações web
+
+Você será responsável por projetar, implementar, testar, documentar e validar o projeto inteiro.
+
+O nome da aplicação será:
+
+# CATALOGADOR INTELIGENTE
+
+---
+
+# 2. OBJETIVO
+
+Construir uma aplicação capaz de coletar, organizar, armazenar, classificar, pesquisar, atualizar e exportar informações de produtos encontrados em catálogos públicos da internet.
+
+A primeira fonte será:
+
+https://brcatalogos.com.br/revista-natura/produtos
+
+A aplicação deverá coletar a coleção completa disponível na fonte, incluindo todas as páginas existentes e todas as informações de produtos que possam ser obtidas publicamente.
+
+O sistema deverá ser arquitetado para receber outras fontes futuramente.
+
+---
+
+# 3. PRINCÍPIO FUNDAMENTAL
+
+Este projeto NÃO deve ser tratado como um simples scraper.
+
+O objetivo é criar uma:
+
+# BASE DE DADOS HISTÓRICA DE PRODUTOS
+
+A arquitetura deverá separar:
+
+PRODUTO
+
+de:
+
+APARIÇÃO DO PRODUTO EM UM CATÁLOGO
+
+Exemplo:
+
+PRODUCT
+→ Produto X
+
+CATALOG_PRODUCT
+→ Produto X no Ciclo 11/2026
+→ Produto X no Ciclo 12/2026
+→ Produto X no Ciclo 13/2026
+
+Isso permitirá manter histórico de:
+
+* preço;
+* catálogo;
+* ciclo;
+* página;
+* promoção;
+* disponibilidade;
+* imagem;
+* classificação.
+
+---
+
+# 4. REGRA ABSOLUTA: NÃO CODIFICAR ANTES DE ANALISAR
+
+NÃO comece criando o crawler.
+
+Antes de escrever o crawler, faça uma análise técnica real da fonte.
+
+Você deverá descobrir:
+
+1. estrutura HTML;
+2. mecanismo de paginação;
+3. quantidade atual de páginas;
+4. estrutura dos cards;
+5. estrutura das páginas individuais;
+6. código do produto;
+7. nome;
+8. descrição;
+9. preço;
+10. preço promocional;
+11. desconto;
+12. imagem;
+13. categoria;
+14. subcategoria;
+15. marca;
+16. linha;
+17. tipo de oferta;
+18. catálogo;
+19. ciclo;
+20. página do catálogo;
+21. links;
+22. dados JSON;
+23. conteúdo carregado por JavaScript;
+24. possíveis endpoints;
+25. necessidade ou não de Playwright.
+
+NÃO inventar seletores.
+
+NÃO assumir classes HTML.
+
+NÃO assumir URLs.
+
+Todos os seletores deverão ser derivados da análise real da fonte.
+
+---
+
+# 5. FASE 0 — RECONHECIMENTO DA FONTE
+
+Antes de implementar qualquer componente definitivo:
+
+Analise:
+
+https://brcatalogos.com.br/revista-natura/produtos
+
+Determine:
+
+* como a página funciona;
+* como a paginação funciona;
+* como os produtos são carregados;
+* quantos produtos existem;
+* como as imagens são disponibilizadas;
+* se existe página individual;
+* como o código é identificado;
+* como o preço é identificado;
+* como as categorias aparecem;
+* como os catálogos/ciclos aparecem.
+
+Faça uma análise de amostra de várias páginas, e não somente da primeira.
+
+Analise pelo menos:
+
+* primeira página;
+* uma página intermediária;
+* última página;
+* uma página que contenha produtos diferentes;
+* uma página individual de produto, quando existir.
+
+---
+
+# 6. FASE 0.5 — DOCUMENTAÇÃO TÉCNICA DA FONTE
+
+ESTA FASE É OBRIGATÓRIA.
+
+Antes de criar o crawler definitivo, crie:
+
+docs/analise_fonte.md
+
+Esse documento deverá registrar detalhadamente como a fonte foi analisada.
+
+Utilize a seguinte estrutura:
+
+---
+
+# ANÁLISE DA FONTE
+
+## 1. Identificação
+
+Nome da fonte:
+
+BR Catálogos — Natura
+
+URL principal:
+
+https://brcatalogos.com.br/revista-natura/produtos
+
+Data da análise:
+
+YYYY-MM-DD
+
+---
+
+## 2. Estrutura geral
+
+Descrever:
+
+* tecnologia aparente;
+* HTML;
+* JavaScript;
+* paginação;
+* carregamento dinâmico;
+* possíveis APIs;
+* estrutura de navegação.
+
+---
+
+## 3. Paginação
+
+Registrar:
+
+Quantidade de páginas encontrada:
+
+XXX
+
+Método utilizado para descobrir:
+
+...
+
+Estrutura dos links:
+
+...
+
+Se existe página inicial:
+
+...
+
+Se existe página final:
+
+...
+
+Se existe paginação dinâmica:
+
+...
+
+IMPORTANTE:
+
+Não registrar simplesmente "73 páginas".
+
+Registrar COMO o sistema descobriu as 73 páginas.
+
+---
+
+## 4. Estrutura do produto
+
+Documentar:
+
+Seletor/container do produto:
+
+...
+
+Seletor do nome:
+
+...
+
+Seletor do código:
+
+...
+
+Seletor da imagem:
+
+...
+
+Seletor do preço:
+
+...
+
+Seletor do preço promocional:
+
+...
+
+Seletor da categoria:
+
+...
+
+Seletor do link:
+
+...
+
+---
+
+## 5. Página individual
+
+Verificar se existe página individual.
+
+URL:
+
+...
+
+Estrutura:
+
+...
+
+Campos adicionais:
+
+...
+
+---
+
+## 6. Imagens
+
+Registrar:
+
+URL da imagem:
+
+...
+
+Formato:
+
+...
+
+Tamanho:
+
+...
+
+Imagem principal:
+
+...
+
+Imagens adicionais:
+
+...
+
+Existe lazy loading?
+
+SIM/NÃO
+
+Existe srcset?
+
+SIM/NÃO
+
+---
+
+## 7. Código do produto
+
+Registrar:
+
+Onde aparece:
+
+...
+
+Formato:
+
+...
+
+Exemplo:
+
+...
+
+Regra de validação:
+
+...
+
+---
+
+## 8. Preços
+
+Registrar:
+
+Preço normal:
+
+...
+
+Preço promocional:
+
+...
+
+Desconto:
+
+...
+
+Moeda:
+
+...
+
+Formato encontrado:
+
+...
+
+---
+
+## 9. Categoria
+
+Registrar:
+
+Categorias observadas:
+
+...
+
+Subcategorias:
+
+...
+
+Como identificar:
+
+...
+
+---
+
+## 10. Marca e linha
+
+Registrar:
+
+Marca:
+
+...
+
+Linha:
+
+...
+
+Como identificar:
+
+...
+
+---
+
+## 11. Kit, combo, refil e presente
+
+Registrar como cada tipo é identificado.
+
+KIT:
+
+...
+
+COMBO:
+
+...
+
+REFIL:
+
+...
+
+PRESENTE:
+
+...
+
+PROMOÇÃO:
+
+...
+
+---
+
+## 12. Catálogo e ciclo
+
+Registrar:
+
+Como identificar o catálogo:
+
+...
+
+Como identificar o ciclo:
+
+...
+
+Como identificar o ano:
+
+...
+
+Como identificar a página do catálogo:
+
+...
+
+---
+
+## 13. Dados JSON
+
+Verificar se existem:
+
+JSON-LD
+
+dados estruturados
+
+scripts
+
+estado da aplicação
+
+endpoints
+
+Registrar os encontrados.
+
+---
+
+## 14. Estratégia de coleta
+
+Definir explicitamente:
+
+HTML direto
+
+ou
+
+HTTP + parser
+
+ou
+
+Playwright
+
+ou
+
+combinação.
+
+Explicar por quê.
+
+---
+
+## 15. Quantidade de requisições
+
+Estimar:
+
+Número de páginas:
+
+...
+
+Número de páginas individuais:
+
+...
+
+Número estimado de imagens:
+
+...
+
+Número aproximado de requisições:
+
+...
+
+---
+
+## 16. Riscos
+
+Documentar:
+
+* alterações de HTML;
+* rate limiting;
+* conteúdo dinâmico;
+* páginas vazias;
+* produtos duplicados;
+* imagens ausentes;
+* mudanças de URL;
+* bloqueios;
+* alterações de paginação.
+
+---
+
+## 17. Limitações
+
+Registrar tudo que NÃO puder ser obtido.
+
+Não inventar informações.
+
+---
+
+## 18. Evidências
+
+Guardar exemplos de HTML ou snapshots utilizados para determinar os seletores.
+
+Criar:
+
+tests/fixtures/brcatalogos/
+
+e armazenar amostras de páginas relevantes.
+
+---
+
+# 7. REGRA DE APROVAÇÃO DA FASE 0.5
+
+A FASE 0.5 somente será considerada concluída quando:
+
+* docs/analise_fonte.md existir;
+* a paginação estiver documentada;
+* os seletores estiverem documentados;
+* os campos estiverem documentados;
+* imagens estiverem documentadas;
+* preços estiverem documentados;
+* código estiver documentado;
+* catálogo/ciclo estiver documentado;
+* a estratégia de coleta estiver definida;
+* exemplos HTML estiverem armazenados.
+
+Somente depois disso iniciar a implementação do crawler.
+
+---
+
+# 8. FASE 1 — ESTRUTURA DO PROJETO
+
+Criar:
+
+catalogador/
+
+├── backend/
+├── crawler/
+├── frontend/
+├── database/
+├── storage/
+├── tests/
+├── docs/
+├── scripts/
+├── data/
+├── logs/
+├── .env.example
+├── requirements.txt
+├── package.json
+├── README.md
+└── docker-compose.yml
+
+---
+
+# 9. STACK
+
+Backend:
+
+Python 3.12+
+
+FastAPI
+
+SQLAlchemy 2.x
+
+Pydantic
+
+Alembic
+
+SQLite
+
+HTTPX
+
+BeautifulSoup4
+
+lxml
+
+Playwright quando necessário
+
+Pillow
+
+pandas
+
+openpyxl
+
+Frontend:
+
+React
+
+TypeScript
+
+Vite
+
+Tailwind CSS
+
+TanStack Query
+
+Lucide Icons
+
+---
+
+# 10. BANCO DE DADOS
+
+Banco inicial:
+
+SQLite
+
+Arquivo:
+
+catalogador.db
+
+Utilizar SQLAlchemy ORM.
+
+Preparar compatibilidade futura com PostgreSQL.
+
+---
+
+# 11. TABELA PRODUCTS
+
+Criar:
+
+products
+
+Campos:
+
+id INTEGER PRIMARY KEY
+
+product_code TEXT
+
+name_original TEXT NOT NULL
+
+name_normalized TEXT
+
+description TEXT
+
+brand_id INTEGER
+
+line_id INTEGER
+
+category_id INTEGER
+
+subcategory_id INTEGER
+
+product_type_id INTEGER
+
+volume TEXT
+
+unit TEXT
+
+target_audience TEXT
+
+gender TEXT
+
+is_kit BOOLEAN DEFAULT FALSE
+
+is_combo BOOLEAN DEFAULT FALSE
+
+is_gift BOOLEAN DEFAULT FALSE
+
+is_refill BOOLEAN DEFAULT FALSE
+
+is_promotion BOOLEAN DEFAULT FALSE
+
+is_launch BOOLEAN DEFAULT FALSE
+
+main_image_id INTEGER
+
+source_id INTEGER
+
+source_url TEXT
+
+first_seen_at DATETIME
+
+last_seen_at DATETIME
+
+created_at DATETIME
+
+updated_at DATETIME
+
+content_hash TEXT
+
+data_quality_score INTEGER
+
+metadata JSON
+
+status TEXT DEFAULT 'active'
+
+---
+
+# 12. TABELA BRANDS
+
+brands
+
+id
+
+name
+
+normalized_name
+
+created_at
+
+updated_at
+
+---
+
+# 13. TABELA LINES
+
+lines
+
+id
+
+brand_id
+
+name
+
+normalized_name
+
+created_at
+
+updated_at
+
+---
+
+# 14. TABELA CATEGORIES
+
+categories
+
+id
+
+name
+
+slug
+
+parent_id
+
+created_at
+
+updated_at
+
+Permitir hierarquia.
+
+---
+
+# 15. TABELA PRODUCT_TYPES
+
+product_types
+
+id
+
+name
+
+slug
+
+description
+
+Tipos:
+
+produto
+
+kit
+
+combo
+
+presente
+
+refil
+
+promocao
+
+lancamento
+
+acessorio
+
+outro
+
+---
+
+# 16. TABELA PRODUCT_IMAGES
+
+product_images
+
+id
+
+product_id
+
+image_url_original
+
+local_path
+
+filename
+
+mime_type
+
+width
+
+height
+
+file_size
+
+sha256
+
+is_main
+
+download_status
+
+created_at
+
+updated_at
+
+---
+
+# 17. TABELA SOURCES
+
+sources
+
+id
+
+name
+
+base_url
+
+products_url
+
+source_type
+
+active
+
+configuration JSON
+
+created_at
+
+updated_at
+
+Registrar inicialmente:
+
+BR Catálogos — Natura
+
+---
+
+# 18. TABELA CATALOGS
+
+catalogs
+
+id
+
+source_id
+
+brand_id
+
+name
+
+cycle
+
+year
+
+catalog_number
+
+url
+
+publication_date
+
+created_at
+
+updated_at
+
+---
+
+# 19. TABELA CATALOG_PRODUCTS
+
+catalog_products
+
+id
+
+catalog_id
+
+product_id
+
+catalog_page
+
+position
+
+price
+
+promotional_price
+
+discount_percentage
+
+offer_text
+
+is_featured
+
+source_url
+
+created_at
+
+updated_at
+
+Criar relacionamento N:N:
+
+PRODUCTS ↔ CATALOGS
+
+através de:
+
+catalog_products
+
+---
+
+# 20. TABELA PRICES
+
+prices
+
+id
+
+product_id
+
+catalog_id
+
+price
+
+promotional_price
+
+discount_percentage
+
+currency
+
+valid_from
+
+valid_until
+
+source_url
+
+created_at
+
+---
+
+# 21. TABELA CLASSIFICATION_RULES
+
+classification_rules
+
+id
+
+name
+
+field
+
+operator
+
+value
+
+result_type
+
+result_value
+
+priority
+
+active
+
+created_at
+
+updated_at
+
+---
+
+# 22. TABELA CRAWL_SESSIONS
+
+crawl_sessions
+
+id
+
+source_id
+
+started_at
+
+finished_at
+
+status
+
+total_pages
+
+pages_processed
+
+products_found
+
+products_new
+
+products_updated
+
+products_duplicated
+
+images_found
+
+images_downloaded
+
+errors
+
+duration_seconds
+
+---
+
+# 23. TABELA CRAWL_PAGES
+
+crawl_pages
+
+id
+
+session_id
+
+url
+
+page_number
+
+status
+
+http_status
+
+products_found
+
+started_at
+
+finished_at
+
+error_message
+
+content_hash
+
+---
+
+# 24. TABELA CRAWL_ERRORS
+
+crawl_errors
+
+id
+
+session_id
+
+page_id
+
+url
+
+error_type
+
+message
+
+stack_trace
+
+retry_count
+
+resolved
+
+created_at
+
+---
+
+# 25. RELACIONAMENTOS
+
+Implementar:
+
+Brand → Lines
+
+Category → Subcategories
+
+Product → Brand
+
+Product → Line
+
+Product → Category
+
+Product → Subcategory
+
+Product → ProductType
+
+Product → Images
+
+Product → Prices
+
+Product → CatalogProducts
+
+Catalog → CatalogProducts
+
+Source → Catalogs
+
+Source → Products
+
+CrawlSession → CrawlPages
+
+CrawlSession → CrawlErrors
+
+---
+
+# 26. DEDUPLICAÇÃO
+
+Prioridade:
+
+1. código;
+2. URL;
+3. nome normalizado;
+4. volume;
+5. marca;
+6. linha;
+7. similaridade;
+8. imagem/hash.
+
+Nunca criar produtos duplicados apenas porque apareceram em ciclos diferentes.
+
+---
+
+# 27. NORMALIZAÇÃO
+
+Criar:
+
+crawler/normalizer.py
+
+Preservar:
+
+name_original
+
+Criar:
+
+name_normalized
+
+Normalizar:
+
+* espaços;
+* acentos;
+* caixa;
+* caracteres especiais;
+* unidades;
+* volumes.
+
+---
+
+# 28. CLASSIFICAÇÃO
+
+Implementar primeiro:
+
+RuleClassifier
+
+Utilizar:
+
+palavras-chave
+
+regex
+
+categoria
+
+nome
+
+descrição
+
+dados da fonte.
+
+Depois preparar:
+
+AIClassifier
+
+---
+
+# 29. CONFIANÇA
+
+Criar:
+
+classification_confidence
+
+0–1
+
+e:
+
+classification_status
+
+automatic
+
+review
+
+approved
+
+rejected
+
+---
+
+# 30. DATA QUALITY SCORE
+
+Criar pontuação:
+
+Código = 20
+
+Nome = 20
+
+Imagem = 15
+
+Preço = 15
+
+Categoria = 10
+
+Marca = 5
+
+Linha = 5
+
+Descrição = 5
+
+Catálogo = 3
+
+Página = 2
+
+Total = 100
+
+Produtos abaixo de 70 deverão ser sinalizados.
+
+---
+
+# 31. CRAWLER
+
+Criar:
+
+crawler/base.py
+
+Interface:
+
+BaseCrawler
+
+Métodos:
+
+discover_pages()
+
+fetch_page()
+
+parse_products()
+
+parse_product()
+
+extract_product_code()
+
+extract_name()
+
+extract_description()
+
+extract_price()
+
+extract_image()
+
+extract_category()
+
+extract_catalog()
+
+extract_page_number()
+
+normalize_product()
+
+validate_product()
+
+save_product()
+
+download_images()
+
+---
+
+# 32. ADAPTADOR NATURA
+
+Criar:
+
+crawler/sources/brcatalogos/natura.py
+
+Esse arquivo deverá utilizar EXATAMENTE as informações documentadas em:
+
+docs/analise_fonte.md
+
+Não criar seletores especulativos.
+
+---
+
+# 33. PAGINAÇÃO
+
+A função:
+
+discover_pages()
+
+deve descobrir dinamicamente a quantidade atual de páginas.
+
+Não assumir:
+
+73 páginas.
+
+Se amanhã houver:
+
+80
+
+deve coletar 80.
+
+Se houver:
+
+50
+
+deve coletar 50.
+
+---
+
+# 34. MODO TESTE
+
+Criar:
+
+python -m crawler.test
+
+Deve permitir:
+
+5 páginas
+
+ou
+
+50 produtos.
+
+---
+
+# 35. COLETA COMPLETA
+
+Criar:
+
+python -m crawler.run
+
+ou:
+
+python -m crawler.run --all
+
+---
+
+# 36. RETOMADA
+
+Se interromper na página 45:
+
+não reiniciar do zero.
+
+Utilizar:
+
+crawl_pages
+
+para identificar:
+
+completed
+
+pending
+
+failed
+
+---
+
+# 37. RATE LIMITING
+
+Configurar:
+
+REQUEST_DELAY
+
+REQUEST_TIMEOUT
+
+MAX_RETRIES
+
+Implementar:
+
+retry
+
+backoff
+
+timeout
+
+Não fazer requisições excessivas.
+
+Respeitar robots.txt e os termos/condições aplicáveis.
+
+Não contornar CAPTCHA, autenticação ou mecanismos de proteção.
+
+---
+
+# 38. CACHE
+
+Utilizar:
+
+content_hash
+
+Se o conteúdo não mudou:
+
+evitar processamento desnecessário.
+
+---
+
+# 39. IMAGENS
+
+Baixar imagens públicas quando permitido.
+
+Armazenar:
+
+storage/products/
+
+Nome:
+
+{product_code}.jpg
+
+Calcular:
+
+SHA256
+
+Preservar:
+
+URL original
+
+e:
+
+caminho local.
+
+---
+
+# 40. API FASTAPI
+
+Criar:
+
+GET /api/products
+
+GET /api/products/{id}
+
+GET /api/products/code/{code}
+
+GET /api/search
+
+GET /api/categories
+
+GET /api/brands
+
+GET /api/lines
+
+GET /api/catalogs
+
+GET /api/cycles
+
+GET /api/statistics
+
+---
+
+# 41. FILTROS DA API
+
+GET /api/products
+
+Parâmetros:
+
+search
+
+code
+
+category
+
+subcategory
+
+brand
+
+line
+
+product_type
+
+kit
+
+combo
+
+gift
+
+refill
+
+promotion
+
+catalog
+
+cycle
+
+min_price
+
+max_price
+
+has_image
+
+quality
+
+page
+
+limit
+
+sort
+
+order
+
+---
+
+# 42. API DO CRAWLER
+
+POST /api/crawler/start
+
+POST /api/crawler/test
+
+POST /api/crawler/resume
+
+POST /api/crawler/stop
+
+GET /api/crawler/status
+
+GET /api/crawler/sessions
+
+GET /api/crawler/errors
+
+POST /api/crawler/retry-errors
+
+---
+
+# 43. API DE EXPORTAÇÃO
+
+GET /api/export/products.csv
+
+GET /api/export/products.xlsx
+
+GET /api/export/products.json
+
+Respeitar filtros.
+
+---
+
+# 44. DASHBOARD
+
+Mostrar:
+
+Total de produtos
+
+Produtos novos
+
+Produtos atualizados
+
+Kits
+
+Combos
+
+Refis
+
+Presentes
+
+Promoções
+
+Categorias
+
+Marcas
+
+Linhas
+
+Catálogos
+
+Última coleta
+
+Qualidade da base
+
+---
+
+# 45. TELA PRODUTOS
+
+Modo GRID:
+
+Imagem
+
+Nome
+
+Código
+
+Categoria
+
+Linha
+
+Preço
+
+Tipo
+
+Ciclo
+
+Modo TABELA:
+
+Imagem
+
+Código
+
+Produto
+
+Marca
+
+Linha
+
+Categoria
+
+Tipo
+
+Preço
+
+Promoção
+
+Ciclo
+
+Página
+
+Qualidade
+
+---
+
+# 46. TELA PRODUTO
+
+Mostrar:
+
+Imagem
+
+Nome
+
+Código
+
+Descrição
+
+Marca
+
+Linha
+
+Categoria
+
+Subcategoria
+
+Tipo
+
+Preço atual
+
+Histórico de preços
+
+Catálogos
+
+Ciclos
+
+Páginas
+
+Imagens
+
+URL original
+
+Primeira aparição
+
+Última aparição
+
+Produtos relacionados
+
+---
+
+# 47. TELA CLASSIFICAÇÃO
+
+Mostrar:
+
+Produtos pendentes
+
+Classificação automática
+
+Confiança
+
+Categoria
+
+Subcategoria
+
+Marca
+
+Linha
+
+Tipo
+
+Kit
+
+Combo
+
+Refil
+
+Presente
+
+Promoção
+
+Permitir correção manual.
+
+Permitir transformar correções recorrentes em regras.
+
+---
+
+# 48. TELA CRAWLER
+
+Mostrar em tempo real:
+
+Status
+
+Páginas encontradas
+
+Páginas processadas
+
+Produtos encontrados
+
+Produtos novos
+
+Produtos atualizados
+
+Duplicados
+
+Imagens encontradas
+
+Imagens baixadas
+
+Erros
+
+Percentual
+
+Tempo
+
+---
+
+# 49. TELA DE ERROS
+
+Mostrar:
+
+Data
+
+Página
+
+URL
+
+Tipo
+
+Mensagem
+
+Tentativas
+
+Status
+
+Permitir:
+
+Reprocessar
+
+Resolver
+
+Ignorar
+
+---
+
+# 50. TELA DE CATÁLOGOS
+
+Mostrar:
+
+Catálogo
+
+Ciclo
+
+Ano
+
+Produtos
+
+Data
+
+URL
+
+Permitir abrir catálogo e visualizar os produtos associados.
+
+---
+
+# 51. HISTÓRICO
+
+Para cada produto:
+
+primeiro ciclo
+
+último ciclo
+
+quantidade de ciclos
+
+quantidade de aparições
+
+preço mínimo
+
+preço máximo
+
+preço médio
+
+maior desconto
+
+---
+
+# 52. PRODUTOS RELACIONADOS
+
+Identificar por:
+
+marca
+
+linha
+
+categoria
+
+nome
+
+volume
+
+tipo
+
+similaridade textual
+
+código relacionado
+
+---
+
+# 53. ESTATÍSTICAS
+
+Criar:
+
+Produtos por categoria
+
+Produtos por marca
+
+Produtos por linha
+
+Produtos por ciclo
+
+Produtos por catálogo
+
+Produtos em promoção
+
+Produtos por faixa de preço
+
+Kits
+
+Combos
+
+Refis
+
+Presentes
+
+Produtos novos
+
+Produtos desaparecidos
+
+---
+
+# 54. DETECÇÃO DE ANOMALIAS
+
+Alertar quando:
+
+* página retorna zero produtos;
+* quantidade cai drasticamente;
+* imagens desaparecem;
+* preços desaparecem;
+* códigos desaparecem;
+* estrutura HTML muda;
+* número de produtos muda inesperadamente.
+
+---
+
+# 55. CRITÉRIO DE COMPLETUDE
+
+Nunca considerar a coleta completa apenas porque todas as páginas foram acessadas.
+
+Mostrar:
+
+Páginas encontradas
+
+Páginas processadas
+
+Produtos encontrados
+
+Produtos armazenados
+
+Produtos duplicados
+
+Produtos incompletos
+
+Imagens encontradas
+
+Imagens baixadas
+
+Erros
+
+Qualidade
+
+---
+
+# 56. RELATÓRIO DE COLETA
+
+Gerar:
+
+========================================
+RELATÓRIO DA COLETA
+===================
+
+Fonte:
+BR Catálogos — Natura
+
+Páginas encontradas:
+XXX
+
+Páginas processadas:
+XXX
+
+Produtos encontrados:
+XXX
+
+Produtos novos:
+XXX
+
+Produtos atualizados:
+XXX
+
+Duplicados:
+XXX
+
+Produtos incompletos:
+XXX
+
+Imagens encontradas:
+XXX
+
+Imagens baixadas:
+XXX
+
+Erros:
+XXX
+
+Tempo:
+XX min
+
+Qualidade:
+XX%
+
+========================================
+
+---
+
+# 57. ARQUIVOS DE EVIDÊNCIA
+
+Criar:
+
+tests/fixtures/brcatalogos/
+
+Guardar exemplos reais das estruturas analisadas.
+
+No mínimo:
+
+homepage.html
+
+page_01.html
+
+page_middle.html
+
+page_last.html
+
+product_sample.html
+
+Quando possível, armazenar também respostas JSON relevantes.
+
+Esses arquivos serão usados pelos testes.
+
+---
+
+# 58. TESTES
+
+Criar testes para:
+
+paginação
+
+extração
+
+código
+
+nome
+
+preço
+
+imagem
+
+categoria
+
+classificação
+
+normalização
+
+deduplicação
+
+histórico
+
+API
+
+exportação
+
+---
+
+# 59. TESTES DE REGRESSÃO DO CRAWLER
+
+Sempre que a estrutura do site mudar, os testes deverão detectar:
+
+* seletor inexistente;
+* zero produtos;
+* código ausente;
+* preço ausente;
+* imagem ausente;
+* alteração da paginação.
+
+---
+
+# 60. MÚLTIPLAS FONTES
+
+Criar:
+
+SourceAdapter
+
+Cada fonte terá seu próprio adaptador.
+
+Exemplo:
+
+crawler/sources/brcatalogos/natura.py
+
+Futuramente:
+
+crawler/sources/outra_fonte.py
+
+Não modificar o núcleo para adicionar nova fonte.
+
+---
+
+# 61. IA
+
+Preparar:
+
+ClassificationProvider
+
+Implementações:
+
+RuleClassifier
+
+LocalAIClassifier
+
+OpenAIClassifier
+
+GeminiClassifier
+
+A aplicação deve funcionar sem IA.
+
+---
+
+# 62. PDF
+
+Preparar arquitetura para:
+
+PDF
+
+→ OCR
+
+→ extração
+
+→ produtos
+
+→ código
+
+→ preço
+
+→ imagem
+
+→ página
+
+→ catálogo
+
+→ banco.
+
+---
+
+# 63. IMPORTAÇÃO
+
+Preparar:
+
+CSV
+
+XLSX
+
+JSON
+
+→ validação
+
+→ normalização
+
+→ deduplicação
+
+→ banco.
+
+---
+
+# 64. BACKUP
+
+Criar:
+
+/api/database/backup
+
+Gerar:
+
+catalogador_backup_YYYYMMDD_HHMMSS.db
+
+---
+
+# 65. LOGS
+
+Criar:
+
+logs/app.log
+
+logs/crawler.log
+
+logs/errors.log
+
+---
+
+# 66. CONFIGURAÇÃO
+
+Criar:
+
+.env.example
+
+DATABASE_URL=sqlite:///./catalogador.db
+
+REQUEST_DELAY=1
+
+REQUEST_TIMEOUT=30
+
+MAX_RETRIES=3
+
+DOWNLOAD_IMAGES=true
+
+AUTO_CLASSIFICATION=true
+
+DEBUG=false
+
+STORAGE_PATH=./storage
+
+---
+
+# 67. SEGURANÇA
+
+Implementar:
+
+validação de entrada
+
+proteção contra SQL injection
+
+limites de requisição
+
+autenticação para operações administrativas
+
+variáveis de ambiente
+
+não armazenar credenciais de terceiros.
+
+---
+
+# 68. PERFORMANCE
+
+Utilizar:
+
+paginação no backend
+
+índices SQLite
+
+lazy loading
+
+cache
+
+consultas otimizadas.
+
+Não carregar milhares de produtos simultaneamente no frontend.
+
+---
+
+# 69. INTERFACE
+
+Idioma:
+
+Português do Brasil.
+
+Moeda:
+
+R$ 0,00
+
+Data:
+
+DD/MM/YYYY HH:mm
+
+Prioridade:
+
+Desktop.
+
+Responsivo para telas menores.
+
+---
+
+# 70. MENU
+
+Dashboard
+
+Produtos
+
+Categorias
+
+Marcas
+
+Linhas
+
+Catálogos
+
+Ciclos
+
+Ofertas
+
+Classificação
+
+Crawler
+
+Histórico
+
+Estatísticas
+
+Exportação
+
+Configurações
+
+---
+
+# 71. FASES DE DESENVOLVIMENTO
+
+FASE 0
+Reconhecimento real da fonte.
+
+FASE 0.5
+Documentação técnica da fonte.
+
+FASE 1
+Estrutura do projeto.
+
+FASE 2
+Banco SQLite + SQLAlchemy.
+
+FASE 3
+Crawler em modo teste.
+
+FASE 4
+Validação da extração.
+
+FASE 5
+Coleta completa.
+
+FASE 6
+Download das imagens.
+
+FASE 7
+Normalização.
+
+FASE 8
+Deduplicação.
+
+FASE 9
+Classificação automática.
+
+FASE 10
+API FastAPI.
+
+FASE 11
+Frontend React.
+
+FASE 12
+Dashboard.
+
+FASE 13
+Filtros e pesquisa.
+
+FASE 14
+Histórico.
+
+FASE 15
+Exportação.
+
+FASE 16
+Testes de regressão.
+
+FASE 17
+Documentação.
+
+FASE 18
+Preparação para novas fontes.
+
+---
+
+# 72. REGRA DE CONTROLE DE QUALIDADE
+
+Ao terminar cada fase:
+
+1. executar testes;
+2. verificar logs;
+3. verificar banco;
+4. verificar quantidade de registros;
+5. verificar duplicidades;
+6. verificar integridade;
+7. corrigir problemas;
+8. executar novamente.
+
+Não avançar se a fase estiver quebrada.
+
+---
+
+# 73. REGRA DE NÃO DESTRUIÇÃO
+
+Nunca apagar automaticamente:
+
+produtos
+
+preços
+
+imagens
+
+catálogos
+
+histórico
+
+registros anteriores.
+
+Se uma nova coleta encontrar menos produtos que a anterior:
+
+GERAR ALERTA.
+
+Não substituir automaticamente uma coleção maior por uma coleção menor.
+
+---
+
+# 74. CRITÉRIO FINAL DE SUCESSO
+
+A aplicação será considerada funcional somente quando conseguir:
+
+✓ descobrir todas as páginas;
+
+✓ coletar todas as páginas;
+
+✓ identificar produtos;
+
+✓ identificar códigos;
+
+✓ identificar nomes;
+
+✓ identificar preços;
+
+✓ identificar promoções;
+
+✓ identificar imagens;
+
+✓ identificar categorias;
+
+✓ identificar marcas;
+
+✓ identificar linhas;
+
+✓ identificar kits;
+
+✓ identificar combos;
+
+✓ identificar refis;
+
+✓ identificar presentes;
+
+✓ identificar catálogos;
+
+✓ identificar ciclos;
+
+✓ eliminar duplicidades;
+
+✓ manter histórico;
+
+✓ classificar produtos;
+
+✓ permitir correção manual;
+
+✓ pesquisar;
+
+✓ filtrar;
+
+✓ exportar;
+
+✓ retomar coleta interrompida;
+
+✓ detectar alterações da fonte;
+
+✓ registrar erros;
+
+✓ medir qualidade da coleção.
+
+---
+
+# 75. REGRA FINAL PARA O ANTIGRAVITY
+
+O projeto deve seguir obrigatoriamente esta sequência:
+
+ANALISAR
+
+↓
+
+DOCUMENTAR
+
+↓
+
+CRIAR FIXTURES
+
+↓
+
+CRIAR BANCO
+
+↓
+
+CRIAR CRAWLER DE TESTE
+
+↓
+
+VALIDAR
+
+↓
+
+COLETAR
+
+↓
+
+NORMALIZAR
+
+↓
+
+DEDUPLICAR
+
+↓
+
+CLASSIFICAR
+
+↓
+
+CRIAR API
+
+↓
+
+CRIAR INTERFACE
+
+↓
+
+TESTAR
+
+↓
+
+DOCUMENTAR
+
+Nunca inverter essa ordem sem justificar tecnicamente.
+
+A prioridade absoluta é a qualidade e completude da base de dados.
+
+Não priorizar aparência da interface em detrimento da coleta e integridade dos dados.
+
+Antes de cada etapa, verificar o resultado da etapa anterior.
+
+Ao detectar uma discrepância entre a quantidade esperada e a quantidade encontrada, investigar antes de continuar.
+
+O sistema deve sempre saber responder:
+
+"Quantos produtos foram encontrados?"
+
+"Quantos foram armazenados?"
+
+"Quantos foram atualizados?"
+
+"Quantos foram considerados duplicados?"
+
+"Quantos ficaram incompletos?"
+
+"Quantos possuem imagem?"
+
+"Quantos possuem classificação?"
+
+"Quantos possuem histórico?"
+
+"Quais páginas apresentaram problemas?"
+
+"Qual é a qualidade geral da coleção?"
+
+O objetivo final é construir uma base confiável e auditável de produtos, e não simplesmente executar requisições contra um site.
+
+

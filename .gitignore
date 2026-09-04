@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database & Backups
+*.db
+*.sqlite
+*.sqlite3
+catalogador.db
+data/backups/*.db
+
+# Logs
+logs/*.log
+*.log
+
+# Storage
+storage/products/*
+!storage/products/.gitkeep
+storage/catalogs/*
+!storage/catalogs/.gitkeep
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
