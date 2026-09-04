@@ -63,6 +63,14 @@ def query_products_for_export(
     return rows
 
 
+EXPORT_COLUMNS = [
+    "ID", "Código", "Nome Original", "Nome Normalizado", "Marca", "Linha",
+    "Categoria", "Tipo", "Volume", "Preço Regular (R$)", "Preço Promocional (R$)",
+    "Desconto (%)", "Ciclo", "Página Catálogo", "É Kit", "É Combo",
+    "É Presente", "É Refil", "É Promoção", "Qualidade dos Dados", "Imagem URL", "URL Fonte"
+]
+
+
 @router.get("/export/products.csv")
 def export_csv(
     category: Optional[str] = None,
@@ -72,7 +80,7 @@ def export_csv(
     db: Session = Depends(get_db)
 ):
     rows = query_products_for_export(db, category, line, promotion, kit)
-    df = pd.DataFrame(rows)
+    df = pd.DataFrame(rows, columns=EXPORT_COLUMNS)
     stream = io.StringIO()
     df.to_csv(stream, index=False, sep=";", encoding="utf-8-sig")
 
@@ -90,7 +98,7 @@ def export_excel(
     db: Session = Depends(get_db)
 ):
     rows = query_products_for_export(db, category, line, promotion, kit)
-    df = pd.DataFrame(rows)
+    df = pd.DataFrame(rows, columns=EXPORT_COLUMNS)
 
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine="openpyxl") as writer:

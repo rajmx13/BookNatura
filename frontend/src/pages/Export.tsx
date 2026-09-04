@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api } from '../api/client';
+import { api, getApiUrl } from '../api/client';
 import {
   Download,
   FileSpreadsheet,
@@ -53,8 +53,8 @@ export const Export: React.FC = () => {
             </p>
           </div>
           <a
-            href="/api/export/products.csv"
-            download
+            href={getApiUrl('/export/products.csv')}
+            download="produtos_natura.csv"
             className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-md shadow-emerald-600/20 text-center flex items-center justify-center gap-2 transition-all"
           >
             <Download className="w-4 h-4" /> Baixar CSV
@@ -73,8 +73,8 @@ export const Export: React.FC = () => {
             </p>
           </div>
           <a
-            href="/api/export/products.xlsx"
-            download
+            href={getApiUrl('/export/products.xlsx')}
+            download="produtos_natura.xlsx"
             className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-md shadow-blue-600/20 text-center flex items-center justify-center gap-2 transition-all"
           >
             <Download className="w-4 h-4" /> Baixar Excel (.xlsx)
@@ -93,8 +93,8 @@ export const Export: React.FC = () => {
             </p>
           </div>
           <a
-            href="/api/export/products.json"
-            download
+            href={getApiUrl('/export/products.json')}
+            download="produtos_natura.json"
             className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs shadow-md shadow-purple-600/20 text-center flex items-center justify-center gap-2 transition-all"
           >
             <Download className="w-4 h-4" /> Baixar JSON

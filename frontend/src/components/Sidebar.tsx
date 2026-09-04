@@ -10,15 +10,17 @@ import {
   Bot,
   BarChart3,
   Download,
-  Flame
+  Flame,
+  Power
 } from 'lucide-react';
 
 interface SidebarProps {
   currentTab: string;
   setCurrentTab: (tab: string) => void;
+  onShutdown?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab, onShutdown }) => {
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'products', label: 'Produtos', icon: Package },
@@ -64,13 +66,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab }) =
       </nav>
 
       {/* Footer Info */}
-      <div className="p-4 m-4 rounded-xl bg-slate-800/50 border border-slate-700/50 text-xs text-slate-400">
+      <div className="p-4 m-4 mb-2 rounded-xl bg-slate-800/50 border border-slate-700/50 text-xs text-slate-400">
         <div className="flex items-center gap-2 text-emerald-400 font-semibold mb-1">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           Fonte: Natura
         </div>
         <p className="truncate">BR Catálogos — Natura</p>
       </div>
+
+      {/* Sair / Shutdown Button */}
+      {onShutdown && (
+        <div className="px-4 pb-4">
+          <button
+            onClick={onShutdown}
+            className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 hover:border-rose-600 transition-all shadow-sm group cursor-pointer"
+            title="Encerrar aplicação e fechar terminal CMD"
+          >
+            <Power className="w-3.5 h-3.5 text-rose-400 group-hover:text-white transition-colors" />
+            <span>Sair do Aplicativo</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 };

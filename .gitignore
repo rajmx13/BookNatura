@@ -45,3 +45,8 @@ storage/catalogs/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Build artifacts
+dist-electron/
+dist-backend/
+build-backend/

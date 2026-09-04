@@ -7,11 +7,16 @@ import { Catalogs } from './pages/Catalogs';
 import { CrawlerManager } from './pages/CrawlerManager';
 import { Statistics } from './pages/Statistics';
 import { Export } from './pages/Export';
+import { api } from './api/client';
+import { Power, CheckCircle2 } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [currentTab, setCurrentTab] = useState('dashboard');
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
   const [productFilters, setProductFilters] = useState<Record<string, any>>({});
+  const [showShutdownConfirm, setShowShutdownConfirm] = useState(false);
+  const [isShuttingDown, setIsShuttingDown] = useState(false);
+  const [shutdownSuccess, setShutdownSuccess] = useState(false);
 
   const handleNavigate = (tab: string, filters: Record<string, any> = {}) => {
     setProductFilters(filters);
@@ -31,6 +36,37 @@ export const App: React.FC = () => {
     handleNavigate('products', { cycle });
   };
 
+  const handleConfirmShutdown = async () => {
+    setIsShuttingDown(true);
+
+    // Se estiver executando no Electron, encerra a aplicacao de forma nativa e completa
+    if ((window as any).electronAPI?.quitApp) {
+      setTimeout(() => {
+        (window as any).electronAPI.quitApp();
+      }, 500);
+      return;
+    }
+
+    try {
+      await api.shutdownSystem();
+    } catch (err) {
+      console.warn('Servidores recebendo comando de encerramento...', err);
+    }
+    setShutdownSuccess(true);
+    setIsShuttingDown(false);
+
+    // Tentar fechar a janela/aba automaticamente no navegador
+    try {
+      window.close();
+      setTimeout(() => {
+        window.open('', '_self');
+        window.close();
+      }, 300);
+    } catch (e) {
+      console.log('Fechamento da aba restrito pelo navegador:', e);
+    }
+  };
+
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       {/* Sidebar */}
@@ -40,6 +76,7 @@ export const App: React.FC = () => {
           setSelectedProductId(null);
           setCurrentTab(tab);
         }}
+        onShutdown={() => setShowShutdownConfirm(true)}
       />
 
       {/* Main Content */}
@@ -68,8 +105,18 @@ export const App: React.FC = () => {
             </span>
           </div>
 
-          <div className="text-xs font-semibold text-slate-500">
-            Versão 2.1 · SQLite Histórico
+          <div className="flex items-center gap-4">
+            <div className="text-xs font-semibold text-slate-500">
+              Versão 2.1 · SQLite Histórico
+            </div>
+            <button
+              onClick={() => setShowShutdownConfirm(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 transition-all shadow-sm cursor-pointer"
+              title="Encerrar serviços e fechar aplicação"
+            >
+              <Power className="w-3.5 h-3.5" />
+              <span>Sair</span>
+            </button>
           </div>
         </header>
 
@@ -98,6 +145,80 @@ export const App: React.FC = () => {
           )}
         </div>
       </main>
+
+      {/* Confirmation Modal */}
+      {showShutdownConfirm && !shutdownSuccess && (
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-200">
+            <div className="flex items-center gap-3 mb-4 text-rose-600">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center">
+                <Power className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Encerrar Aplicação</h3>
+                <p className="text-xs text-slate-500">Confirmação de fechamento</p>
+              </div>
+            </div>
+            <p className="text-sm text-slate-600 mb-6">
+              Deseja realmente sair? Isso encerrará os servidores locais e <strong>fechará as telas de terminal (CMD)</strong> do Backend e Frontend.
+            </p>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                onClick={() => setShowShutdownConfirm(false)}
+                disabled={isShuttingDown}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleConfirmShutdown}
+                disabled={isShuttingDown}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-md shadow-rose-600/20 flex items-center gap-2 transition-all cursor-pointer"
+              >
+                {isShuttingDown ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <span>Encerrando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Power className="w-3.5 h-3.5" />
+                    <span>Sim, Sair e Fechar</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shutdown Completed Screen */}
+      {shutdownSuccess && (
+        <div className="fixed inset-0 bg-slate-950 z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl text-white">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-4 border border-emerald-500/20">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-bold mb-2">Aplicação Encerrada</h2>
+            <p className="text-sm text-slate-400 mb-6">
+              Os servidores e as telas de terminal (CMD) foram finalizados com sucesso.
+            </p>
+            <p className="text-xs text-slate-500 mb-6">
+              Se o seu navegador bloqueou o fechamento automático da aba, basta clicar no botão abaixo ou fechar a aba manualmente.
+            </p>
+            <button
+              onClick={() => {
+                window.close();
+                window.open('', '_self');
+                window.close();
+              }}
+              className="w-full py-3 px-4 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-rose-600/20 cursor-pointer"
+            >
+              Fechar Esta Aba Agora
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

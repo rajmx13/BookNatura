@@ -65,6 +65,27 @@ catalogador/
 
 ## 3. Como Executar
 
+### Opção A: Executável Instalador para Windows (.exe) [Recomendado]
+O aplicativo pode ser distribuído como um único arquivo executável instalador que configura o atalho na Área de Trabalho e a Bandeja do Sistema (System Tray):
+- **Instalador gerado:** `dist-electron\Catalogador-Inteligente-Instalador-2.1.0.exe`
+- **Gerar novo executável:** Dê um duplo clique em **`compilar_executavel.bat`** ou execute `npm run dist`.
+- **Recursos do Executável:**
+  - Instalação limpa com ícone de alta resolução oficial.
+  - Cria automaticamente atalho na **Área de Trabalho (Desktop)** e no **Menu Iniciar**.
+  - Roda em segundo plano integrado à **Bandeja do Sistema (System Tray)**.
+  - Ao clicar no botão `[X]`, a janela minimiza para a bandeja e exibe notificação.
+  - Menu de contexto na bandeja para abrir, ocultar, verificar status e encerrar completamente.
+  - Preserva os dados do banco SQLite `catalogador.db` em `%APPDATA%\Catalogador Inteligente\CatalogadorData\`.
+
+---
+
+### Opção B: Início Rápido em Modo de Desenvolvimento (Scripts .bat)
+Basta dar um duplo clique em:
+- **`iniciar_aplicativo.bat`**: Inicia o Backend, Frontend e abre automaticamente o navegador em `http://localhost:5173`.
+- **`parar_aplicativo.bat`**: Encerra os serviços e libera as portas.
+
+---
+
 ### Pré-requisitos
 - Python 3.10+
 - Node.js 18+

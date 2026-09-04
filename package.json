@@ -1,0 +1,67 @@
+{
+  "name": "catalogador-inteligente",
+  "version": "2.1.0",
+  "description": "Catalogador Inteligente de Produtos - Natura",
+  "main": "electron/main.js",
+  "author": "Antigravity",
+  "scripts": {
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": ".\\venv\\Scripts\\python.exe scripts/build_backend.py",
+    "build:all": "npm run build:frontend && npm run build:backend && npm run dist",
+    "electron:start": "electron .",
+    "dist": "electron-builder --dir && electron-builder --win --prepackaged dist-electron/win-unpacked",
+    "dist:portable": "electron-builder --win portable",
+    "dist:dir": "electron-builder --dir"
+  },
+  "build": {
+    "appId": "com.catnatura.catalogador",
+    "productName": "Catalogador Inteligente",
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "frontend/dist/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "dist-backend/catalogador-api",
+        "to": "backend/catalogador-api",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "catalogador.db",
+        "to": "seed-data/catalogador.db"
+      }
+    ],
+    "win": {
+      "icon": "electron/assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Catalogador Inteligente",
+      "uninstallDisplayName": "Catalogador Inteligente de Produtos - Natura",
+      "installerIcon": "electron/assets/icon.ico",
+      "uninstallerIcon": "electron/assets/icon.ico",
+      "installerHeaderIcon": "electron/assets/icon.ico",
+      "artifactName": "Catalogador-Inteligente-Instalador-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Catalogador-Inteligente-Portable-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  }
+}

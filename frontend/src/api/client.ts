@@ -1,7 +1,18 @@
-const API_BASE = '/api';
+const isElectronOrFile =
+  typeof window !== 'undefined' &&
+  (window.location.protocol === 'file:' ||
+    !window.location.host ||
+    !!(window as any).electronAPI?.isElectron);
+
+export const API_BASE = isElectronOrFile ? 'http://127.0.0.1:8000/api' : '/api';
+
+export function getApiUrl(endpoint: string): string {
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  return `${API_BASE}${cleanEndpoint}`;
+}
 
 export async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${endpoint}`, options);
+  const res = await fetch(getApiUrl(endpoint), options);
   if (!res.ok) {
     const errText = await res.text();
     throw new Error(`API Error ${res.status}: ${errText}`);
@@ -46,4 +57,5 @@ export const api = {
   resumeCrawler: () => fetchJson<any>('/crawler/resume', { method: 'POST' }),
   retryErrors: () => fetchJson<any>('/crawler/retry-errors', { method: 'POST' }),
   backupDb: () => fetchJson<any>('/database/backup', { method: 'POST' }),
+  shutdownSystem: () => fetchJson<any>('/system/shutdown', { method: 'POST' }),
 };
