@@ -4,8 +4,12 @@ const isElectronOrFile =
     !window.location.host ||
     !!(window as any).electronAPI?.isElectron);
 
-export const SERVER_BASE = isElectronOrFile ? 'http://127.0.0.1:8000' : '';
-export const API_BASE = isElectronOrFile ? 'http://127.0.0.1:8000/api' : '/api';
+const envApiUrl = (import.meta as any).env?.VITE_API_URL
+  ? String((import.meta as any).env.VITE_API_URL).replace(/\/+$/, '')
+  : '';
+
+export const SERVER_BASE = isElectronOrFile ? 'http://127.0.0.1:8000' : envApiUrl;
+export const API_BASE = `${SERVER_BASE}/api`;
 
 export function getMediaUrl(path?: string | null): string {
   if (!path) return '';

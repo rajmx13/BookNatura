@@ -2,8 +2,9 @@ import os
 import subprocess
 import threading
 import time
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from database.connection import engine, Base
@@ -73,8 +74,18 @@ async def shutdown_event():
     await scheduler.stop()
 
 
+FRONTEND_DIST_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../frontend/dist"))
+FRONTEND_INDEX_FILE = os.path.join(FRONTEND_DIST_DIR, "index.html")
+FRONTEND_ASSETS_DIR = os.path.join(FRONTEND_DIST_DIR, "assets")
+
+if os.path.isdir(FRONTEND_ASSETS_DIR):
+    app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS_DIR), name="frontend-assets")
+
+
 @app.get("/")
 def root():
+    if os.path.isfile(FRONTEND_INDEX_FILE):
+        return FileResponse(FRONTEND_INDEX_FILE)
     return {
         "app": "Catalogador Inteligente",
         "version": "2.1.0",
@@ -85,6 +96,9 @@ def root():
 
 @app.post("/api/system/shutdown")
 def shutdown_system():
+    if os.getenv("WEB_MODE", "").lower() in ("1", "true", "yes"):
+        raise HTTPException(status_code=403, detail="Shutdown desabilitado em modo web")
+
     def execute_shutdown():
         # Aguarda 1 segundo para garantir que a resposta HTTP chegue ao cliente
         time.sleep(1.0)
@@ -97,6 +111,20 @@ def shutdown_system():
 
     threading.Thread(target=execute_shutdown, daemon=True).start()
     return {"status": "ok", "message": "Encerrando servidores e terminais..."}
+
+
+@app.get("/{full_path:path}")
+def serve_frontend_spa(full_path: str):
+    if full_path.startswith("api/") or full_path == "api" or full_path.startswith("storage/"):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    if os.path.isfile(FRONTEND_INDEX_FILE):
+        candidate = os.path.abspath(os.path.join(FRONTEND_DIST_DIR, full_path))
+        if os.path.commonpath([FRONTEND_DIST_DIR, candidate]) == FRONTEND_DIST_DIR and os.path.isfile(candidate):
+            return FileResponse(candidate)
+        return FileResponse(FRONTEND_INDEX_FILE)
+
+    raise HTTPException(status_code=404, detail="Not found")
 
 
 if __name__ == "__main__":

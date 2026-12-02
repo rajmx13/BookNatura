@@ -12,6 +12,13 @@ import { api } from './api/client';
 import { Power, CheckCircle2 } from 'lucide-react';
 
 export const App: React.FC = () => {
+  const isLocalDesktop =
+    typeof window !== 'undefined' &&
+    (window.location.protocol === 'file:' ||
+      !!(window as any).electronAPI?.isElectron ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1');
+
   const [currentTab, setCurrentTab] = useState('dashboard');
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
   const [productFilters, setProductFilters] = useState<Record<string, any>>({});
@@ -78,7 +85,7 @@ export const App: React.FC = () => {
           setSelectedProductId(null);
           setCurrentTab(tab);
         }}
-        onShutdown={() => setShowShutdownConfirm(true)}
+        onShutdown={isLocalDesktop ? () => setShowShutdownConfirm(true) : undefined}
       />
 
       {/* Main Content */}
@@ -111,14 +118,16 @@ export const App: React.FC = () => {
             <div className="text-xs font-semibold text-slate-500">
               Versão 2.1 · SQLite Histórico
             </div>
-            <button
-              onClick={() => setShowShutdownConfirm(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 transition-colors shadow-sm cursor-pointer"
-              title="Encerrar serviços e fechar aplicação"
-            >
-              <Power className="w-3.5 h-3.5" />
-              <span>Sair</span>
-            </button>
+            {isLocalDesktop && (
+              <button
+                onClick={() => setShowShutdownConfirm(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 transition-colors shadow-sm cursor-pointer"
+                title="Encerrar serviços e fechar aplicação"
+              >
+                <Power className="w-3.5 h-3.5" />
+                <span>Sair</span>
+              </button>
+            )}
           </div>
         </header>
 
