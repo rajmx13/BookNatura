@@ -27,10 +27,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount static storage for product images
-storage_dir = os.path.abspath("./storage")
-os.makedirs(storage_dir, exist_ok=True)
+# Mount static storage for product images with robust path resolution
+def get_storage_dir():
+    storage_env = os.getenv("STORAGE_PATH")
+    if storage_env:
+        os.makedirs(storage_env, exist_ok=True)
+        return os.path.abspath(storage_env)
+    
+    data_dir = os.getenv("CATALOGADOR_DATA_DIR")
+    if data_dir:
+        candidate = os.path.abspath(os.path.join(data_dir, "storage"))
+        os.makedirs(candidate, exist_ok=True)
+        return candidate
+
+    root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+    root_storage = os.path.join(root_dir, "storage")
+    os.makedirs(root_storage, exist_ok=True)
+    return root_storage
+
+storage_dir = get_storage_dir()
+os.makedirs(os.path.join(storage_dir, "products"), exist_ok=True)
+os.makedirs(os.path.join(storage_dir, "catalogs"), exist_ok=True)
 app.mount("/storage", StaticFiles(directory=storage_dir), name="storage")
+
 
 # Include Routers
 app.include_router(products.router)
@@ -69,21 +88,12 @@ def shutdown_system():
     def execute_shutdown():
         # Aguarda 1 segundo para garantir que a resposta HTTP chegue ao cliente
         time.sleep(1.0)
-        root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-        bat_file = os.path.join(root_dir, "parar_aplicativo.bat")
         
-        DETACHED_PROCESS = 0x00000008
-        CREATE_NEW_PROCESS_GROUP = 0x00000200
-        flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        # Mata o Node (Frontend)
+        subprocess.run('taskkill /F /IM node.exe /T', shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         
-        if os.path.exists(bat_file):
-            try:
-                subprocess.Popen(["cmd.exe", "/c", bat_file], cwd=root_dir, creationflags=flags)
-                return
-            except Exception:
-                pass
-        
-        subprocess.run('taskkill /FI "WINDOWTITLE eq Catalogador*" /F /T', shell=True)
+        # Mata a si mesmo imediatamente (Backend)
+        os._exit(0)
 
     threading.Thread(target=execute_shutdown, daemon=True).start()
     return {"status": "ok", "message": "Encerrando servidores e terminais..."}

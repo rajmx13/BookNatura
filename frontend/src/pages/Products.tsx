@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../api/client';
+import { api, getMediaUrl } from '../api/client';
 import { ProductListItem, PaginatedProducts } from '../types';
 import {
   Search,
@@ -33,6 +33,7 @@ export const Products: React.FC<ProductsProps> = ({ initialFilters = {}, onSelec
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(initialFilters.category || '');
   const [selectedLine, setSelectedLine] = useState(initialFilters.line || '');
+  const [filterCycle, setFilterCycle] = useState(initialFilters.cycle || '');
   const [filterPromo, setFilterPromo] = useState<boolean | undefined>(initialFilters.promotion);
   const [filterKit, setFilterKit] = useState<boolean | undefined>(initialFilters.kit);
   const [filterRefill, setFilterRefill] = useState<boolean | undefined>(initialFilters.refill);
@@ -57,6 +58,7 @@ export const Products: React.FC<ProductsProps> = ({ initialFilters = {}, onSelec
         search,
         category: selectedCategory,
         line: selectedLine,
+        cycle: filterCycle,
         promotion: filterPromo,
         kit: filterKit,
         refill: filterRefill,
@@ -76,7 +78,7 @@ export const Products: React.FC<ProductsProps> = ({ initialFilters = {}, onSelec
 
   useEffect(() => {
     loadProducts();
-  }, [page, search, selectedCategory, selectedLine, filterPromo, filterKit, filterRefill, filterQuality, sortBy, sortOrder]);
+  }, [page, search, selectedCategory, selectedLine, filterCycle, filterPromo, filterKit, filterRefill, filterQuality, sortBy, sortOrder]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +90,7 @@ export const Products: React.FC<ProductsProps> = ({ initialFilters = {}, onSelec
     setSearch('');
     setSelectedCategory('');
     setSelectedLine('');
+    setFilterCycle('');
     setFilterPromo(undefined);
     setFilterKit(undefined);
     setFilterRefill(undefined);
@@ -236,7 +239,16 @@ export const Products: React.FC<ProductsProps> = ({ initialFilters = {}, onSelec
             <AlertCircle className="w-3.5 h-3.5" /> Qualidade &lt; 70
           </button>
 
-          {(selectedCategory || selectedLine || filterPromo !== undefined || filterKit !== undefined || filterRefill !== undefined || filterQuality) && (
+          {filterCycle && (
+            <button
+              onClick={() => { setFilterCycle(''); setPage(1); }}
+              className="px-3 py-1.5 rounded-lg border font-semibold flex items-center gap-1 transition-all bg-sky-600 text-white border-sky-600 shadow-sm"
+            >
+              Ciclo {filterCycle} <span className="ml-1 text-[10px]">✕</span>
+            </button>
+          )}
+
+          {(selectedCategory || selectedLine || filterCycle || filterPromo !== undefined || filterKit !== undefined || filterRefill !== undefined || filterQuality) && (
             <button
               onClick={clearFilters}
               className="text-pink-600 font-semibold hover:underline ml-2"
@@ -269,16 +281,22 @@ export const Products: React.FC<ProductsProps> = ({ initialFilters = {}, onSelec
             >
               {/* Image Container */}
               <div className="relative aspect-[3/4] bg-slate-100 overflow-hidden flex items-center justify-center">
-                {prod.main_image_url ? (
+                {prod.main_image_url && (
                   <img
-                    src={prod.main_image_url}
+                    src={getMediaUrl(prod.main_image_url)}
                     alt={prod.name_original}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = 'none';
+                      const fb = (e.currentTarget as HTMLElement).parentElement?.querySelector('.img-fallback');
+                      if (fb) fb.classList.remove('hidden');
+                    }}
                   />
-                ) : (
-                  <Package className="w-12 h-12 text-slate-300" />
                 )}
+                <div className={`img-fallback flex items-center justify-center ${prod.main_image_url ? 'hidden' : ''}`}>
+                  <Package className="w-12 h-12 text-slate-300" />
+                </div>
 
                 {/* Promo Badge */}
                 {prod.is_promotion && (
@@ -364,11 +382,21 @@ export const Products: React.FC<ProductsProps> = ({ initialFilters = {}, onSelec
                   >
                     <td className="p-3">
                       <div className="w-10 h-10 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 flex items-center justify-center">
-                        {prod.main_image_url ? (
-                          <img src={prod.main_image_url} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <Package className="w-4 h-4 text-slate-400" />
+                        {prod.main_image_url && (
+                          <img
+                            src={getMediaUrl(prod.main_image_url)}
+                            alt=""
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLElement).style.display = 'none';
+                              const fb = (e.currentTarget as HTMLElement).parentElement?.querySelector('.img-fallback');
+                              if (fb) fb.classList.remove('hidden');
+                            }}
+                          />
                         )}
+                        <div className={`img-fallback flex items-center justify-center ${prod.main_image_url ? 'hidden' : ''}`}>
+                          <Package className="w-4 h-4 text-slate-400" />
+                        </div>
                       </div>
                     </td>
                     <td className="p-3 font-mono font-semibold text-slate-900">{prod.product_code || '—'}</td>

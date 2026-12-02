@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { Sidebar } from './components/Sidebar';
 import { Dashboard } from './pages/Dashboard';
 import { Products } from './pages/Products';
@@ -68,6 +69,7 @@ export const App: React.FC = () => {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       {/* Sidebar */}
       <Sidebar
@@ -111,7 +113,7 @@ export const App: React.FC = () => {
             </div>
             <button
               onClick={() => setShowShutdownConfirm(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 transition-all shadow-sm cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 transition-colors shadow-sm cursor-pointer"
               title="Encerrar serviços e fechar aplicação"
             >
               <Power className="w-3.5 h-3.5" />
@@ -220,5 +222,6 @@ export const App: React.FC = () => {
         </div>
       )}
     </div>
+    </MotionConfig>
   );
 };

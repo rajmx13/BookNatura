@@ -72,10 +72,44 @@ function startBackend() {
     }
   }
 
+  // Copiar pasta de imagens inicial (seed) se ainda nao existir ou estiver vazia no AppData do usuario
+  const targetStorage = path.join(userDataDir, 'storage');
+  const targetProducts = path.join(targetStorage, 'products');
+  if (!fs.existsSync(targetProducts) || fs.readdirSync(targetProducts).length === 0) {
+    const seedStorage = app.isPackaged
+      ? path.join(process.resourcesPath, 'seed-data', 'storage')
+      : path.join(__dirname, '..', 'storage');
+    if (fs.existsSync(seedStorage)) {
+      try {
+        const copyDirRecursive = (src, dest) => {
+          if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
+          const entries = fs.readdirSync(src, { withFileTypes: true });
+          for (const entry of entries) {
+            const srcPath = path.join(src, entry.name);
+            const destPath = path.join(dest, entry.name);
+            if (entry.isDirectory()) {
+              copyDirRecursive(srcPath, destPath);
+            } else {
+              if (!fs.existsSync(destPath)) {
+                fs.copyFileSync(srcPath, destPath);
+              }
+            }
+          }
+        };
+        copyDirRecursive(seedStorage, targetStorage);
+        console.log('[Electron] Pasta storage de imagens sincronizada para:', targetStorage);
+      } catch (err) {
+        console.error('[Electron] Erro ao copiar pasta storage inicial:', err);
+      }
+    }
+  }
+
   const env = Object.assign({}, process.env, {
     PORT: String(BACKEND_PORT),
     HOST: BACKEND_HOST,
     CATALOGADOR_DATA_DIR: userDataDir,
+    STORAGE_PATH: targetStorage,
+    DATABASE_URL: `sqlite:///${targetDb.replace(/\\/g, '/')}`,
     PYTHONUNBUFFERED: '1'
   });
 

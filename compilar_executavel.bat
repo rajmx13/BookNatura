@@ -57,7 +57,7 @@ echo ======================================================================
 echo   [SUCESSO] EXECUTAVEL GERADO COM SUCESSO!
 echo ======================================================================
 echo   Pasta de saida: dist-electron\
-echo   Instalador:     Catalogador-Inteligente-Instalador-2.1.0.exe
+echo   Instalador:     Catalogador-Inteligente-Instalador-2.2.0.exe
 echo.
 echo   Caracteristicas do pacote gerado:
 echo   - Executavel unico de instalacao (.exe)

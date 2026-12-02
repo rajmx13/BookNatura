@@ -1,4 +1,4 @@
-# CATALOGADOR INTELIGENTE DE PRODUTOS (V2.1)
+# CATALOGADOR INTELIGENTE DE PRODUTOS (V2.2)
 
 Aplicação corporativa para coleta, organização, armazenamento histórico, normalização, deduplicação, classificação automática, pesquisa e exportação de produtos encontrados em catálogos públicos da internet, iniciando pela fonte **BR Catálogos — Revista Natura**.
 

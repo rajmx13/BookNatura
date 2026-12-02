@@ -2607,7 +2607,7 @@ Prioridade:
 
 ++++++++++++++++++++++++++++++++++++NOVO PROMPT====
 
-# PROMPT MESTRE V2.1 — CATALOGADOR INTELIGENTE DE PRODUTOS
+# PROMPT MESTRE V2.2 — CATALOGADOR INTELIGENTE DE PRODUTOS
 
 ## Especificação completa para desenvolvimento no Antigravity
 

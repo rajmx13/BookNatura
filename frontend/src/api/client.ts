@@ -4,7 +4,17 @@ const isElectronOrFile =
     !window.location.host ||
     !!(window as any).electronAPI?.isElectron);
 
+export const SERVER_BASE = isElectronOrFile ? 'http://127.0.0.1:8000' : '';
 export const API_BASE = isElectronOrFile ? 'http://127.0.0.1:8000/api' : '/api';
+
+export function getMediaUrl(path?: string | null): string {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path;
+  }
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${SERVER_BASE}${cleanPath}`;
+}
 
 export function getApiUrl(endpoint: string): string {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;

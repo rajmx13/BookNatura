@@ -1,11 +1,13 @@
 import threading
+import os
+import hashlib
 from typing import List, Optional
 from fastapi import APIRouter, Depends, BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from database.connection import get_db, SessionLocal
-from database.models import CrawlSession, CrawlPage, CrawlError, Catalog
+from database.models import CrawlSession, CrawlPage, CrawlError, Catalog, ProductImage
 from backend.app.schemas.crawler import CrawlStatusResponse, CrawlSessionResponse, CrawlErrorResponse
 from crawler.runner import CrawlerRunner
 from bs4 import BeautifulSoup
@@ -190,6 +192,17 @@ is_downloading_images = False
 download_stats = {"total": 0, "processed": 0, "success": 0, "failed": 0}
 
 
+def get_products_storage_dir() -> str:
+    storage_env = os.getenv("STORAGE_PATH")
+    if storage_env:
+        return os.path.join(os.path.abspath(storage_env), "products")
+    data_dir = os.getenv("CATALOGADOR_DATA_DIR")
+    if data_dir:
+        return os.path.join(os.path.abspath(data_dir), "storage", "products")
+    root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
+    return os.path.join(root_dir, "storage", "products")
+
+
 def run_batch_image_download():
     global is_downloading_images, download_stats
     is_downloading_images = True
@@ -197,6 +210,18 @@ def run_batch_image_download():
     try:
         from crawler.sources.brcatalogos.natura import NaturaAdapter
         adapter = NaturaAdapter()
+        storage_path = get_products_storage_dir()
+        os.makedirs(storage_path, exist_ok=True)
+
+        # Verificação: se o DB diz que baixou mas o arquivo sumiu (ex: migração), volta pra pending
+        downloaded_images = db.query(ProductImage).filter(ProductImage.download_status == "downloaded").all()
+        for img in downloaded_images:
+            if not img.filename or not __import__('os').path.exists(__import__('os').path.join(storage_path, img.filename)):
+                img.download_status = "pending"
+                img.local_path = None
+                img.filename = None
+        db.commit()
+
         images = db.query(ProductImage).filter(ProductImage.download_status != "downloaded").all()
         download_stats["total"] = len(images)
         download_stats["processed"] = 0
@@ -207,11 +232,12 @@ def run_batch_image_download():
             if not is_downloading_images:
                 break
             try:
-                local_path = adapter.download_images(img.product_id, img.image_url_original, "./storage/products")
+                source_url = img.product.source_url if img.product else None
+                local_path = adapter.download_images(img.product_id, img.image_url_original, storage_path, source_url=source_url)
                 if local_path:
-                    import os, hashlib
-                    img.local_path = local_path.replace("\\", "/")
-                    img.filename = os.path.basename(local_path)
+                    filename = os.path.basename(local_path)
+                    img.local_path = f"/storage/products/{filename}"
+                    img.filename = filename
                     img.download_status = "downloaded"
                     download_stats["success"] += 1
                 else:
@@ -247,12 +273,14 @@ def get_images_status(db: Session = Depends(get_db)):
     from sqlalchemy import func
     total = db.query(func.count(ProductImage.id)).scalar() or 0
     downloaded = db.query(func.count(ProductImage.id)).filter(ProductImage.download_status == "downloaded").scalar() or 0
-    pending = db.query(func.count(ProductImage.id)).filter(ProductImage.download_status != "downloaded").scalar() or 0
+    pending = db.query(func.count(ProductImage.id)).filter(ProductImage.download_status == "pending").scalar() or 0
+    failed = db.query(func.count(ProductImage.id)).filter(ProductImage.download_status == "failed").scalar() or 0
 
     return {
         "total": total,
         "downloaded": downloaded,
         "pending": pending,
+        "failed": failed,
         "is_downloading": is_downloading_images,
         "current_progress": download_stats
     }

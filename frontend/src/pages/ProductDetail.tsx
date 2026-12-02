@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, getMediaUrl } from '../api/client';
 import { ProductDetail as ProductDetailType } from '../types';
 import {
   ArrowLeft,
@@ -68,15 +68,21 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack,
         {/* Left: Product Images */}
         <div className="lg:col-span-5 space-y-4">
           <div className="relative aspect-[3/4] bg-slate-100 rounded-2xl overflow-hidden border border-slate-200 flex items-center justify-center">
-            {mainImg ? (
+            {mainImg && (
               <img
-                src={mainImg.image_url_original}
+                src={getMediaUrl(mainImg.local_path || mainImg.image_url_original)}
                 alt={product.name_original}
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget as HTMLElement).style.display = 'none';
+                  const fb = (e.currentTarget as HTMLElement).parentElement?.querySelector('.img-fallback');
+                  if (fb) fb.classList.remove('hidden');
+                }}
               />
-            ) : (
-              <Package className="w-16 h-16 text-slate-300" />
             )}
+            <div className={`img-fallback flex items-center justify-center ${mainImg ? 'hidden' : ''}`}>
+              <Package className="w-16 h-16 text-slate-300" />
+            </div>
 
             {product.is_promotion && (
               <span className="absolute top-4 left-4 bg-rose-500 text-white text-xs font-black uppercase px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5">
@@ -94,7 +100,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack,
             <div className="flex gap-2 overflow-x-auto pb-2">
               {product.images.map((img) => (
                 <div key={img.id} className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 shrink-0">
-                  <img src={img.image_url_original} alt="" className="w-full h-full object-cover" />
+                  <img src={getMediaUrl(img.local_path || img.image_url_original)} alt="" className="w-full h-full object-cover" />
                 </div>
               ))}
             </div>
@@ -298,12 +304,22 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack,
                 onClick={() => onSelectProduct(rp.id)}
                 className="group bg-white p-3 rounded-2xl border border-slate-200/80 hover:border-pink-300 hover:shadow-md cursor-pointer transition-all flex flex-col justify-between"
               >
-                <div className="aspect-square bg-slate-100 rounded-xl overflow-hidden mb-2">
-                  {rp.main_image_url ? (
-                    <img src={rp.main_image_url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                  ) : (
-                    <Package className="w-8 h-8 text-slate-300 m-auto mt-4" />
+                <div className="aspect-square bg-slate-100 rounded-xl overflow-hidden mb-2 relative flex items-center justify-center">
+                  {rp.main_image_url && (
+                    <img
+                      src={getMediaUrl(rp.main_image_url)}
+                      alt=""
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                        const fb = (e.currentTarget as HTMLElement).parentElement?.querySelector('.img-fallback');
+                        if (fb) fb.classList.remove('hidden');
+                      }}
+                    />
                   )}
+                  <div className={`img-fallback flex items-center justify-center ${rp.main_image_url ? 'hidden' : ''}`}>
+                    <Package className="w-8 h-8 text-slate-300" />
+                  </div>
                 </div>
                 <div>
                   <h4 className="text-xs font-semibold text-slate-800 line-clamp-2">{rp.name_original}</h4>

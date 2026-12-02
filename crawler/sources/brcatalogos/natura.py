@@ -2,6 +2,9 @@ import os
 import re
 import json
 import time
+import math
+import hashlib
+import urllib.parse
 from datetime import datetime
 from typing import List, Dict, Any, Optional, Tuple
 from urllib.parse import urljoin
@@ -54,7 +57,6 @@ class NaturaAdapter(BaseCrawler):
                 m = re.search(r'(\d+)', count_el.get_text())
                 if m:
                     total_prods = int(m.group(1))
-                    import math
                     return math.ceil(total_prods / 24)
 
             return 73  # Documented baseline if selectors change
@@ -113,7 +115,7 @@ class NaturaAdapter(BaseCrawler):
                     "catalog_page": catalog_page,
                     "catalog_name": catalog_info.get("catalog_name", "Revista Natura"),
                     "cycle": catalog_info.get("cycle"),
-                    "year": catalog_info.get("year", 2026),
+                    "year": catalog_info.get("year", datetime.now().year),
                     "price": price_info.get("price"),
                     "promotional_price": price_info.get("promotional_price"),
                     "discount_percentage": price_info.get("discount_percentage"),
@@ -142,6 +144,8 @@ class NaturaAdapter(BaseCrawler):
         for s in soup.find_all("script", type="application/ld+json"):
             try:
                 data = json.loads(s.get_text())
+                if isinstance(data, list):
+                    data = data[0] if data else {}
                 if data.get("@type") == "Product":
                     details["name"] = data.get("name")
                     details["description"] = data.get("description")
@@ -262,15 +266,15 @@ class NaturaAdapter(BaseCrawler):
                     # Decode next.js image proxy url
                     m = re.search(r'url=([^&]+)', best)
                     if m:
-                        import urllib.parse
-                        return urllib.parse.unquote(m.group(1))
+                        img_url = urllib.parse.unquote(m.group(1))
+                        return urljoin(self.base_url, img_url)
                 return urljoin(self.base_url, best)
         if src:
             if src.startswith("/_next/image?url="):
                 m = re.search(r'url=([^&]+)', src)
                 if m:
-                    import urllib.parse
-                    return urllib.parse.unquote(m.group(1))
+                    img_url = urllib.parse.unquote(m.group(1))
+                    return urljoin(self.base_url, img_url)
             return urljoin(self.base_url, src)
         return None
 
@@ -279,7 +283,7 @@ class NaturaAdapter(BaseCrawler):
 
     def extract_catalog(self, text: str) -> Dict[str, Any]:
         cycle = None
-        year = 2026
+        year = datetime.now().year
         m_cycle = re.search(r'Ciclo\s*(\d+)', text, re.I)
         if m_cycle:
             cycle = m_cycle.group(1)
@@ -328,7 +332,11 @@ class NaturaAdapter(BaseCrawler):
             raise ValueError("Product validation failed: missing valid name.")
 
         brand = db.query(Brand).filter_by(name="Natura").first()
-        brand_id = brand.id if brand else None
+        if not brand:
+            brand = Brand(name="Natura", normalized_name="natura")
+            db.add(brand)
+            db.flush()
+        brand_id = brand.id
 
         # Line
         line_id = None
@@ -406,18 +414,19 @@ class NaturaAdapter(BaseCrawler):
             if not product.category_id and category_id:
                 product.category_id = category_id
                 is_updated = True
-            if product_data.get("data_quality_score", 0) > product.data_quality_score:
+            if product_data.get("data_quality_score", 0) > (product.data_quality_score or 0):
                 product.data_quality_score = product_data["data_quality_score"]
                 is_updated = True
             product.last_seen_at = datetime.utcnow()
 
         # Link Catalog & Appearance
         if product_data.get("cycle"):
-            cat_name = f"Revista Natura Ciclo {product_data['cycle']}/{product_data.get('year', 2026)}"
+            current_year = datetime.now().year
+            cat_name = f"Revista Natura Ciclo {product_data['cycle']}/{product_data.get('year', current_year)}"
             catalog = db.query(Catalog).filter_by(
                 source_id=self.source_id,
                 cycle=str(product_data["cycle"]),
-                year=product_data.get("year", 2026)
+                year=product_data.get("year", current_year)
             ).first()
 
             if not catalog:
@@ -426,7 +435,7 @@ class NaturaAdapter(BaseCrawler):
                     brand_id=brand_id,
                     name=cat_name,
                     cycle=str(product_data["cycle"]),
-                    year=product_data.get("year", 2026),
+                    year=product_data.get("year", current_year),
                     url=product_data.get("source_url")
                 )
                 db.add(catalog)
@@ -483,13 +492,30 @@ class NaturaAdapter(BaseCrawler):
 
         return product, is_new, is_updated
 
-    def download_images(self, product_id: int, image_url: str, storage_path: str = "./storage/products") -> Optional[str]:
-        """Downloads product image locally and computes sha256 hash."""
+    def download_images(self, product_id: int, image_url: str, storage_path: str = "./storage/products", source_url: Optional[str] = None) -> Optional[str]:
+        """Downloads product image locally and computes sha256 hash, refreshing expired tokens if necessary."""
         try:
             os.makedirs(storage_path, exist_ok=True)
             resp = self.session.get(image_url, timeout=self.timeout)
-            if resp.status_code == 200:
-                import hashlib
+            
+            # Se a imagem retornar erro (ex: 403, 404 devido à assinatura expirada) e tivermos a URL da página do produto, renova
+            if resp.status_code != 200 and source_url:
+                try:
+                    page_resp = self.session.get(source_url, timeout=self.timeout)
+                    if page_resp.status_code == 200:
+                        soup = BeautifulSoup(page_resp.text, "lxml")
+                        img_tag = soup.select_one('[class*="ProductSearchCard_cardImg__"] img, img[src*="cdn.brcatalogos"], img[src*="_next/image"]')
+                        if img_tag:
+                            src = img_tag.get("src") or ""
+                            m = re.search(r'url=([^&]+)', src)
+                            if m:
+                                fresh_url = urllib.parse.unquote(m.group(1))
+                                fresh_url = urljoin(self.base_url, fresh_url)
+                                resp = self.session.get(fresh_url, timeout=self.timeout)
+                except Exception as ex:
+                    print(f"Erro ao renovar imagem para o produto {product_id}: {ex}")
+
+            if resp.status_code == 200 and len(resp.content) > 500:
                 sha256 = hashlib.sha256(resp.content).hexdigest()
                 filename = f"{product_id}_{sha256[:10]}.webp"
                 local_path = os.path.join(storage_path, filename)

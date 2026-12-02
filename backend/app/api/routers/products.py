@@ -20,6 +20,14 @@ def map_product_to_list_item(p: Product) -> ProductListItemResponse:
     # Latest catalog appearance
     latest_cp = p.catalog_products[-1] if p.catalog_products else None
     main_img = next((img for img in p.images if img.is_main), p.images[0] if p.images else None)
+    main_image_url = None
+    if main_img:
+        if main_img.local_path:
+            main_image_url = main_img.local_path
+        elif main_img.filename:
+            main_image_url = f"/storage/products/{main_img.filename}"
+        else:
+            main_image_url = main_img.image_url_original
 
     return ProductListItemResponse(
         id=p.id,
@@ -40,7 +48,7 @@ def map_product_to_list_item(p: Product) -> ProductListItemResponse:
         is_refill=p.is_refill,
         is_promotion=p.is_promotion,
         is_launch=p.is_launch,
-        main_image_url=main_img.image_url_original if main_img else None,
+        main_image_url=main_image_url,
         data_quality_score=p.data_quality_score or 0,
         cycle=latest_cp.catalog.cycle if (latest_cp and latest_cp.catalog) else None,
         catalog_page=latest_cp.catalog_page if latest_cp else None,
@@ -235,7 +243,7 @@ def get_product(product_id: int, db: Session = Depends(get_db)):
     images = [
         ImageResponse(
             id=img.id,
-            image_url_original=img.image_url_original,
+            image_url_original=img.local_path or (f"/storage/products/{img.filename}" if img.filename else img.image_url_original),
             local_path=img.local_path,
             is_main=img.is_main,
             download_status=img.download_status

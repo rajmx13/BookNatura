@@ -1,16 +1,12 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
   Package,
-  Layers,
-  Sparkles,
   BookOpen,
-  Calendar,
-  Tag,
   Bot,
   BarChart3,
   Download,
-  Flame,
   Power
 } from 'lucide-react';
 
@@ -19,6 +15,18 @@ interface SidebarProps {
   setCurrentTab: (tab: string) => void;
   onShutdown?: () => void;
 }
+
+const SIDEBAR_PILL_TRANSITION = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 34,
+  mass: 0.8,
+} as const;
+
+const TAP_TRANSITION = {
+  duration: 0.12,
+  ease: [0.22, 1, 0.36, 1],
+} as const;
 
 export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab, onShutdown }) => {
   const menuItems = [
@@ -39,7 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab, onS
         </div>
         <div>
           <h1 className="font-bold text-white text-base leading-tight">Catalogador</h1>
-          <p className="text-xs text-pink-400 font-medium tracking-wide">Inteligente V2.1</p>
+          <p className="text-xs text-pink-400 font-medium tracking-wide">Inteligente V2.2</p>
         </div>
       </div>
 
@@ -49,18 +57,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab, onS
           const Icon = item.icon;
           const isActive = currentTab === item.id;
           return (
-            <button
+            <motion.button
               key={item.id}
+              type="button"
               onClick={() => setCurrentTab(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+              whileTap={{ scale: 0.98 }}
+              transition={TAP_TRANSITION}
+              className={`relative w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-pink-600 text-white shadow-lg shadow-pink-600/25'
+                  ? 'text-white'
                   : 'hover:bg-slate-800/60 hover:text-white text-slate-400'
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-              <span>{item.label}</span>
-            </button>
+              {isActive && (
+                <motion.div
+                  layoutId="sidebar-active-pill"
+                  transition={SIDEBAR_PILL_TRANSITION}
+                  className="absolute inset-0 rounded-xl bg-pink-600 shadow-lg shadow-pink-600/25"
+                />
+              )}
+              <Icon className={`relative z-10 w-5 h-5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+              <span className="relative z-10">{item.label}</span>
+            </motion.button>
           );
         })}
       </nav>
@@ -77,14 +95,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab, onS
       {/* Sair / Shutdown Button */}
       {onShutdown && (
         <div className="px-4 pb-4">
-          <button
+          <motion.button
+            type="button"
             onClick={onShutdown}
-            className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 hover:border-rose-600 transition-all shadow-sm group cursor-pointer"
+            whileTap={{ scale: 0.98 }}
+            transition={TAP_TRANSITION}
+            className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 hover:border-rose-600 transition-colors shadow-sm group cursor-pointer"
             title="Encerrar aplicação e fechar terminal CMD"
           >
             <Power className="w-3.5 h-3.5 text-rose-400 group-hover:text-white transition-colors" />
             <span>Sair do Aplicativo</span>
-          </button>
+          </motion.button>
         </div>
       )}
     </aside>

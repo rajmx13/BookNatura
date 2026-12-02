@@ -37,11 +37,11 @@ if not exist "frontend\node_modules" (
 
 :: 4. Iniciar Backend (FastAPI)
 echo [*] Iniciando Backend em http://127.0.0.1:8000 ...
-start "Catalogador - Backend" /min cmd /k "title Catalogador - Backend && cd /d "%~dp0" && "%PYTHON_EXE%" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000"
+start "Catalogador - Backend" /min cmd /c "title Catalogador - Backend && cd /d "%~dp0" && "%PYTHON_EXE%" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000"
 
 :: 5. Iniciar Frontend (Vite + React)
 echo [*] Iniciando Frontend em http://localhost:5173 ...
-start "Catalogador - Frontend" /min cmd /k "title Catalogador - Frontend && cd /d "%~dp0frontend" && npm run dev"
+start "Catalogador - Frontend" /min cmd /c "title Catalogador - Frontend && cd /d "%~dp0frontend" && npm run dev"
 
 :: 6. Aguardar inicializacao e abrir navegador
 echo [*] Aguardando inicializacao dos servidores (4 segundos)...
@@ -56,10 +56,18 @@ echo   Aplicacao em execucao!
 echo   - Interface Web:  http://localhost:5173
 echo   - Swagger API:    http://127.0.0.1:8000/docs
 echo.
-echo   * Para fechar, use o botao [Sair] no topo/menu da pagina web
-echo   * Ou pressione qualquer tecla nesta tela para encerrar tudo.
+echo   * Para fechar, clique em [Sair] dentro do sistema.
+echo   * Esta janela se fechara automaticamente ao sair.
 echo ===================================================
 echo.
-pause >nul
-call "%~dp0parar_aplicativo.bat"
+
+:wait_loop
+timeout /t 3 /nobreak >nul
+netstat -aon | findstr ":8000" | findstr "LISTENING" >nul
+if %errorlevel% equ 0 (
+    goto wait_loop
+)
+
+echo [*] O sistema foi encerrado. Fechando...
+timeout /t 2 /nobreak >nul
 exit
