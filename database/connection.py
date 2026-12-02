@@ -5,7 +5,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./catalogador.db")
+_data_dir = os.getenv("CATALOGADOR_DATA_DIR")
+if _data_dir:
+    os.makedirs(_data_dir, exist_ok=True)
+    _default_db_url = f"sqlite:///{os.path.abspath(os.path.join(_data_dir, 'catalogador.db'))}"
+else:
+    _default_db_url = "sqlite:///./catalogador.db"
+
+DATABASE_URL = os.getenv("DATABASE_URL", _default_db_url)
 
 # SQLite settings
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
